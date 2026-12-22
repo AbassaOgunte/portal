@@ -306,6 +306,13 @@
     let regimentoSearch = '';
     let mensalidadeStatus = 'Pendente (Mês Atual)';
     let justificativaSalva = '';
+    let registroIntoleranciaSalvo = null;
+    let checklistIntolerancia = {
+      printsMensagens: false,
+      testemunhas: false,
+      boletimOcorrencia: false,
+      comunicacaoCasa: false
+    };
 
     const LIMITE_SENHAS_SEGUNDA = 30;
     let senhasEmitidas = [
@@ -313,44 +320,32 @@
         numero: 1,
         nome: 'Maria das Dores Silva',
         nascimento: '1978-05-14',
-        whatsapp: '(11) 99999-1111',
-        observacao: 'Retorno',
+        whatsapp: '(11) 98765-4321',
+        observacao: 'Atendimento fraterno',
         codigo: 'ABASSA-OGUNTE-SEG-001',
         status: 'emitida'
-      },
-      {
-        numero: 2,
-        nome: 'João Pedro Oliveira',
-        nascimento: '1992-11-03',
-        whatsapp: '(11) 98888-2222',
-        observacao: 'Primeira vez',
-        codigo: 'ABASSA-OGUNTE-SEG-002',
-        status: 'presente'
       }
     ];
-    let senhaGeradaAtual = null;
 
+    let senhaGeradaAtual = null;
     try {
       const salva = localStorage.getItem('abassa_ultima_senha');
       if (salva) senhaGeradaAtual = JSON.parse(salva);
     } catch (e) {}
 
-    const TATIZINHA_QUOTES = [
-      'Abençoada seja a sua fé!',
-      'Respira fundo que Ogunté já abriu seus caminhos.',
-      'Disciplina e amor são a base da nossa corrente!',
-      'Um passo de cada vez, filho(a), que o bem sempre vence.'
-    ];
+    // Frases da Mãe Tatizinha (adicione aqui apenas as falas reais dela)
+    const TATIZINHA_QUOTES = [];
 
     function getRandomTatizinhaQuote() {
+      if (!TATIZINHA_QUOTES.length) return '';
       return TATIZINHA_QUOTES[Math.floor(Math.random() * TATIZINHA_QUOTES.length)];
     }
 
     let chatMessages = [
       {
         sender: 'tatizinha',
-        quote: null,
-        text: 'Olá turminha! Sou a Mãe Tatizinha, a assistente virtual do portal da nossa casa, e estou aqui para ser luz na sua vida. Pode mandar sua dúvida sobre horários, uniforme, regimento, pontos ou mensalidade!'
+        quote: '',
+        text: 'Olá! Sou a Mãe Tatizinha, assistente virtual do portal da nossa casa. Pode mandar sua dúvida sobre horários, uniforme, regimento, pontos ou mensalidade!'
       }
     ];
 
@@ -808,6 +803,50 @@
       renderApp();
     }
 
+    function registrarOcorrenciaIntolerancia(e) {
+      e.preventDefault();
+      const relato = document.getElementById('relatoIntolerancia').value.trim();
+      const localOcorrido = document.getElementById('localIntolerancia').value.trim();
+      const tipoOcorrencia = document.getElementById('tipoIntolerancia').value;
+      if (!relato) {
+        showToast('Descreva brevemente o ocorrido antes de registrar.');
+        return;
+      }
+      registroIntoleranciaSalvo = {
+        data: new Date().toLocaleString('pt-BR'),
+        local: localOcorrido || 'Não informado',
+        tipo: tipoOcorrencia || 'Intolerância / Racismo Religioso',
+        relato,
+        checklist: { ...checklistIntolerancia }
+      };
+      showToast('Registro de ocorrência salvo no rascunho local.');
+      renderApp();
+    }
+
+    function toggleChecklistIntolerancia(chave) {
+      checklistIntolerancia[chave] = !checklistIntolerancia[chave];
+      renderApp();
+    }
+
+    function copiarResumoOcorrencia() {
+      if (!registroIntoleranciaSalvo) return;
+      const texto = [
+        'REGISTRO DE OCORRÊNCIA — ASSOCIAÇÃO ABASSA DE OGUNTÉ',
+        `Data: ${registroIntoleranciaSalvo.data}`,
+        `Tipo: ${registroIntoleranciaSalvo.tipo}`,
+        `Local: ${registroIntoleranciaSalvo.local}`,
+        `Relato: ${registroIntoleranciaSalvo.relato}`
+      ].join('\n');
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto)
+          .then(() => showToast('Resumo copiado para levar à delegacia ou diretoria!'))
+          .catch(() => showToast('Selecione o texto do registro para copiar.'));
+      } else {
+        showToast('Selecione o texto do registro para copiar.');
+      }
+    }
+
     function sendTatizinhaMessage(e) {
       e.preventDefault();
       const input = document.getElementById('tatizinhaInput');
@@ -1079,13 +1118,108 @@
 
     function renderIntoleranciaView() {
       return `
-        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
-          <h2 class="text-lg font-bold text-slate-900">Proteção Legal & Combate à Intolerância</h2>
-          <p class="text-xs text-slate-600 leading-relaxed">A liberdade religiosa é garantida pela Constituição Federal (Art. 5º, VI) e protegida pela Lei nº 14.532/2023.</p>
-          <div class="p-4 rounded-2xl bg-brand-iceLight border border-slate-200 text-xs space-y-1.5">
-            <p class="font-bold text-brand-navy">Canais de Denúncia:</p>
-            <p>• <strong>Disque 100</strong> (Direitos Humanos — gratuito e 24h)</p>
-            <p>• <strong>Polícia Militar:</strong> 190 (emergências)</p>
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Defesa da Fé e da Casa</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-1">Proteção Legal & Combate à Intolerância</h2>
+            <p class="text-xs text-slate-600 leading-relaxed mt-1">A liberdade de consciência e de crença é garantida pela Constituição Federal (Art. 5º, VI) e equiparada a crime inafiançável de racismo pela Lei nº 14.532/2023.</p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-3 rounded-2xl bg-rose-50 border border-rose-200">
+              <span class="block text-[10px] font-bold text-rose-700 uppercase">Emergência</span>
+              <span class="block text-base font-extrabold text-rose-900 mt-0.5">190</span>
+              <span class="block text-[10px] text-rose-700">Polícia Militar</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-brand-ice border border-brand-navy/20">
+              <span class="block text-[10px] font-bold text-brand-navy uppercase">Direitos Humanos</span>
+              <span class="block text-base font-extrabold text-brand-navy mt-0.5">100</span>
+              <span class="block text-[10px] text-slate-600">Disque 100 (24h)</span>
+            </div>
+            <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <span class="block text-[10px] font-bold text-emerald-800 uppercase">Denúncia</span>
+              <span class="block text-base font-extrabold text-emerald-900 mt-0.5">181</span>
+              <span class="block text-[10px] text-emerald-700">Disque Denúncia</span>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-brand-iceLight border border-slate-200 text-xs space-y-2">
+            <p class="font-bold text-brand-navy">1. Passo a Passo em Caso de Ocorrência</p>
+            <p>• <strong>Não reaja e preserve sua integridade física:</strong> não entre em atrito, discussão ou xingamentos. Evite confusão e não responda provocações para não colocar sua segurança ou integridade física em risco.</p>
+            <p>• <strong>Afaste-se para um ambiente seguro:</strong> saia de perto do local e das pessoas que cometeram a agressão ou intolerância assim que possível, buscando um lugar seguro e resguardado.</p>
+            <p>• <strong>Preserve provas e identificação (com segurança):</strong> quando já estiver em segurança, guarde prints, áudios, vídeos, links ou anote características físicas, roupas, horário e testemunhas que ajudem a identificar quem cometeu o crime.</p>
+            <p>• <strong>Registre Boletim de Ocorrência:</strong> em risco imediato ligue <strong>190</strong>; já em local seguro, procure a delegacia mais próxima (Decradi / Delegacia de Crimes Raciais ou delegacia comum) para registrar o B.O. e exigir que o fato seja enquadrado corretamente como crime de racismo/intolerância religiosa.</p>
+            <p>• <strong>Avise a liderança da casa:</strong> assim que puder e estiver em segurança, informe a dirigente/diretoria (presencialmente na casa ou pelos canais oficiais) para que você receba acolhimento fraterno, espiritual e apoio institucional para que o responsável responda legalmente.</p>
+
+            <div class="pt-2 border-t border-slate-200/80 space-y-1.5">
+              <p class="font-bold text-slate-800">Checklist Rápido de Proteção</p>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input type="checkbox" ${checklistIntolerancia.printsMensagens ? 'checked' : ''} onchange="toggleChecklistIntolerancia('printsMensagens')" class="rounded accent-brand-navy" />
+                <span>Afastei-me para local seguro sem reagir e salvei prints, áudios, vídeos ou links</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input type="checkbox" ${checklistIntolerancia.testemunhas ? 'checked' : ''} onchange="toggleChecklistIntolerancia('testemunhas')" class="rounded accent-brand-navy" />
+                <span>Anotei descrição/identificação do autor e contato de testemunhas</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input type="checkbox" ${checklistIntolerancia.boletimOcorrencia ? 'checked' : ''} onchange="toggleChecklistIntolerancia('boletimOcorrencia')" class="rounded accent-brand-navy" />
+                <span>Providenciei ou agendei o Boletim de Ocorrência</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer text-slate-700">
+                <input type="checkbox" ${checklistIntolerancia.comunicacaoCasa ? 'checked' : ''} onchange="toggleChecklistIntolerancia('comunicacaoCasa')" class="rounded accent-brand-navy" />
+                <span>Comuniquei a liderança da Associação para acolhimento e apoio</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/90 space-y-3 text-xs">
+            <div>
+              <p class="font-bold text-amber-950">2. Registro Rápido para Apoio da Diretoria</p>
+              <p class="text-amber-900/90 mt-0.5">Anote os detalhes do ocorrido, quem cometeu a agressão e quais provas você reuniu para apoiar o acolhimento da casa e a responsabilização legal.</p>
+            </div>
+            <form onsubmit="registrarOcorrenciaIntolerancia(event)" class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Tipo de Ocorrência</label>
+                  <select id="tipoIntolerancia" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none">
+                    <option value="Intolerância / Racismo Religioso">Intolerância / Racismo Religioso</option>
+                    <option value="Ofensa ou Ameaça na Rua / Transporte">Ofensa ou Ameaça na Rua / Transporte</option>
+                    <option value="Ataque em Rede Social / WhatsApp">Ataque em Rede Social / WhatsApp</option>
+                    <option value="Ameaça ou Perturbação ao Terreiro">Ameaça ou Perturbação ao Terreiro</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Local / Contexto (opcional)</label>
+                  <input id="localIntolerancia" type="text" placeholder="Ex.: Rua, transporte, rede social..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Descrição / Identificação de Quem Cometeu</label>
+                  <input id="autorIntolerancia" type="text" placeholder="Ex.: Características físicas, roupa, perfil, veículo..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Provas Reunidas (Foto, Áudio, Vídeo, Testemunhas)</label>
+                  <input id="provasIntolerancia" type="text" placeholder="Ex.: Tenho áudio, print, foto ou testemunha..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                </div>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">Relato do Ocorrido *</label>
+                <textarea id="relatoIntolerancia" rows="3" placeholder="Descreva o que aconteceu, como você se afastou para um lugar seguro, data aproximada e quem presenciou..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none"></textarea>
+              </div>
+              <button type="submit" class="px-4 py-2.5 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white font-semibold transition">Salvar Registro Local</button>
+            </form>
+            ${registroIntoleranciaSalvo ? `
+              <div class="p-3 rounded-xl bg-white border border-emerald-300 text-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="font-bold text-emerald-800">Registro salvo (${registroIntoleranciaSalvo.data})</p>
+                  <button type="button" onclick="copiarResumoOcorrencia()" class="px-2.5 py-1 rounded-lg bg-brand-ice text-brand-navy font-semibold text-[11px]">Copiar resumo</button>
+                </div>
+                <p class="text-[11px] font-semibold text-slate-600">Tipo: ${registroIntoleranciaSalvo.tipo} • Local: ${registroIntoleranciaSalvo.local}</p>
+                <p class="text-[11px] text-slate-700"><strong>Identificação:</strong> ${registroIntoleranciaSalvo.autor} • <strong>Provas:</strong> ${registroIntoleranciaSalvo.provas}</p>
+                <p class="text-xs">${registroIntoleranciaSalvo.relato}</p>
+              </div>
+            ` : ''}
           </div>
         </section>
       `;
