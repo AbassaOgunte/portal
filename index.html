@@ -55,7 +55,7 @@
   <header class="bg-brand-navy text-white shadow-md sticky top-0 z-30">
     <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <!-- Logotipo SVG Oficial Simbólico + Saudação Oficial da Casa -->
-      <button onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left focus:outline-none">
+      <button type="button" onclick="navigateTo('inicio')" class="flex items-center gap-3 text-left focus:outline-none">
         <div class="w-12 h-12 rounded-full bg-brand-navyDark/70 border border-white/20 flex items-center justify-center shrink-0 shadow-inner">
           <svg viewBox="0 0 100 100" class="w-10 h-10" aria-label="Símbolo ASSOCIAÇÃO ABASSA DE OGUNTÉ">
             <defs>
@@ -84,23 +84,44 @@
       </button>
 
       <!-- Alternador Modo Médium / Modo Gestão (Mãe Sandra) -->
-      <button id="toggleAdminBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+      <button type="button" id="toggleAdminBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
         <span id="adminBtnLabel">Modo Gestão (Sandra)</span>
       </button>
     </div>
 
-    <!-- Menu de Navegação Horizontal -->
-    <nav id="mainNav" class="bg-brand-navyDark/90 border-t border-white/10 relative">
-      <div class="max-w-3xl mx-auto px-2.5 py-2 flex items-center gap-1 overflow-x-auto no-scrollbar text-[11px] font-medium">
-        <button data-nav="inicio" onclick="navigateTo('inicio')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition bg-white text-brand-navy font-semibold">Início</button>
-        <button data-nav="senhas" onclick="navigateTo('senhas')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Senhas (Seg)</button>
-        <button data-nav="calendario" onclick="navigateTo('calendario')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Calendário</button>
-        <button data-nav="pontos" onclick="navigateTo('pontos')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Pontos</button>
-        <button data-nav="mensalidade" onclick="navigateTo('mensalidade')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Mensalidade</button>
-        <button data-nav="contas" onclick="navigateTo('contas')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Contas</button>
-        <button data-nav="regimento" onclick="navigateTo('regimento')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Regimento</button>
-        <button data-nav="intolerancia" onclick="navigateTo('intolerancia')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Proteção Legal</button>
-        <button data-nav="assistente" onclick="navigateTo('assistente')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-amber-200 hover:bg-white/10 flex items-center gap-1">
+    <!-- Menu de Navegação (Seletor rápido no celular + Barra horizontal no desktop) -->
+    <nav id="mainNav" aria-label="Navegação do portal" class="bg-brand-navyDark/90 border-t border-white/10 relative">
+      <!-- Seletor direto no celular para evitar rolagem lateral -->
+      <div class="sm:hidden px-3 py-2 flex items-center gap-2">
+        <label for="mobileNavSelect" class="text-[11px] font-semibold text-amber-200 shrink-0">Seção:</label>
+        <select
+          id="mobileNavSelect"
+          onchange="navigateTo(this.value)"
+          class="flex-1 rounded-xl bg-brand-navy text-white border border-white/25 px-3 py-2 text-xs font-semibold focus:outline-none focus:border-amber-300"
+        >
+          <option value="inicio">Início</option>
+          <option value="senhas">Atendimento de Segunda</option>
+          <option value="calendario">Calendário</option>
+          <option value="pontos">Pontos</option>
+          <option value="mensalidade">Mensalidade</option>
+          <option value="contas">Contas</option>
+          <option value="regimento">Regimento</option>
+          <option value="intolerancia">Proteção Legal</option>
+          <option value="assistente">Mãe Tatizinha (✦)</option>
+        </select>
+      </div>
+
+      <!-- Barra de abas em telas maiores -->
+      <div class="hidden sm:flex max-w-3xl mx-auto px-2.5 py-2 items-center gap-1 overflow-x-auto no-scrollbar text-[11px] font-medium">
+        <button type="button" data-nav="inicio" onclick="navigateTo('inicio')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition bg-white text-brand-navy font-semibold">Início</button>
+        <button type="button" data-nav="senhas" onclick="navigateTo('senhas')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Atendimento de Segunda</button>
+        <button type="button" data-nav="calendario" onclick="navigateTo('calendario')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Calendário</button>
+        <button type="button" data-nav="pontos" onclick="navigateTo('pontos')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Pontos</button>
+        <button type="button" data-nav="mensalidade" onclick="navigateTo('mensalidade')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Mensalidade</button>
+        <button type="button" data-nav="contas" onclick="navigateTo('contas')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Contas</button>
+        <button type="button" data-nav="regimento" onclick="navigateTo('regimento')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Regimento</button>
+        <button type="button" data-nav="intolerancia" onclick="navigateTo('intolerancia')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Proteção Legal</button>
+        <button type="button" data-nav="assistente" onclick="navigateTo('assistente')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-amber-200 hover:bg-white/10 flex items-center gap-1">
           <span>✦</span>
         </button>
       </div>
@@ -124,7 +145,7 @@
   </main>
 
   <!-- Botão Flutuante Discreto no Cantinho (Surpresa) -->
-  <button onclick="openTatizinhaChat()" aria-label="Abrir Assistente Virtual"
+  <button type="button" onclick="openTatizinhaChat()" aria-label="Abrir Assistente Virtual"
     class="fixed bottom-4 right-4 z-40 w-16 h-16 rounded-full shadow-xl border-2 border-white overflow-hidden transition transform hover:scale-105 active:scale-95 animate-float">
     <div id="floatingAvatarWrapper" class="w-full h-full">
       <!-- Avatar da Mãe Tatizinha -->
@@ -139,7 +160,7 @@
           <h3 class="text-base font-bold text-slate-900">Ajustar Enquadramento</h3>
           <p class="text-[11px] text-slate-500">Foque no rosto e no pano de cabeça para máxima nitidez</p>
         </div>
-        <button onclick="closeCropModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
+        <button type="button" onclick="closeCropModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
       </div>
 
       <!-- Prévia Circular de Alta Nitidez -->
@@ -177,10 +198,10 @@
       </div>
 
       <div class="flex gap-2 pt-1">
-        <button onclick="closeCropModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
+        <button type="button" onclick="closeCropModal()" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition">
           Cancelar
         </button>
-        <button onclick="saveCroppedAvatar()" class="flex-1 py-2.5 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-semibold text-xs transition">
+        <button type="button" onclick="saveCroppedAvatar()" class="flex-1 py-2.5 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-semibold text-xs transition">
           Salvar Recorte Nítido
         </button>
       </div>
@@ -196,7 +217,7 @@
           <h3 id="modalEventTitle" class="text-lg font-bold text-slate-900 mt-1">Título do Evento</h3>
           <p id="modalEventDate" class="text-xs text-slate-500 mt-0.5">Data e Horário</p>
         </div>
-        <button onclick="closeEventModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
+        <button type="button" onclick="closeEventModal()" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">✕</button>
       </div>
 
       <div class="space-y-3 text-xs">
@@ -214,7 +235,7 @@
         </div>
       </div>
 
-      <button onclick="closeEventModal()" class="w-full py-3 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-semibold text-sm transition">
+      <button type="button" onclick="closeEventModal()" class="w-full py-3 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-semibold text-sm transition">
         Entendi, Mukui!
       </button>
     </div>
@@ -238,10 +259,9 @@
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
       : null;
 
-    // Retorna a data da próxima segunda-feira no formato YYYY-MM-DD
     function getProximaSegunda() {
       const hoje = new Date();
-      const dia = hoje.getDay(); // 0=Dom, 1=Seg, ...
+      const dia = hoje.getDay();
       const diff = dia === 1 ? 0 : (8 - dia) % 7;
       const prox = new Date(hoje);
       prox.setDate(hoje.getDate() + diff);
@@ -287,7 +307,6 @@
     let mensalidadeStatus = 'Pendente (Mês Atual)';
     let justificativaSalva = '';
 
-    // Estado local das Senhas de Atendimento Fraterno (Segundas-feiras)
     const LIMITE_SENHAS_SEGUNDA = 30;
     let senhasEmitidas = [
       {
@@ -311,13 +330,11 @@
     ];
     let senhaGeradaAtual = null;
 
-    // Restaura a última senha salva no aparelho da assistência (caso feche e abra o site)
     try {
       const salva = localStorage.getItem('abassa_ultima_senha');
       if (salva) senhaGeradaAtual = JSON.parse(salva);
     } catch (e) {}
 
-    // Frases e mensagens iniciais da Assistente Virtual Mãe Tatizinha
     const TATIZINHA_QUOTES = [
       'Abençoada seja a sua fé!',
       'Respira fundo que Ogunté já abriu seus caminhos.',
@@ -454,49 +471,42 @@
           '4.2 e 4.3 Entrar descalço e em silêncio total no templo, absorvendo as energias do plano astral.',
           '4.4 Estar no templo pelo menos 15 minutos antes da reunião em silêncio para harmonização.',
           '4.5 e 4.6 Saber ouvir, respeitar opiniões, agir com humildade (nunca dizendo que esta casa é melhor que outra) e não conversar alto nem brincar dentro do templo.',
-          '4.7 Uniforme Mulheres: blusa branca (com camiseta por baixo se transparente), saia comprida branca com calça comprida (bombaixo) branca, toalha branca indispensável, pano de cabeça (ojá) e pano da costa amarrado no peito. Homens: bata e calça comprida branca, toalha branca e filá/kipá branco. Roupas de Orixá apenas em dias de festa ou quando solicitado.'
+          '4.7 Uniforme Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá e pano da costa. Homens: bata e calça branca, toalha branca e filá branco.'
         ]
       },
       {
         cap: 'Capítulo V — Horários e Linhas de Trabalho',
         items: [
           '5.1 Giras às sextas-feiras (exceto a primeira sexta de cada mês), das 19h30 às 22h00.',
-          '5.1 §1º Chegar com 1 hora de antecedência (18h30) para troca de roupa e firmezas. Em caso de atraso, aguardar autorização para entrar na roda.',
-          '5.1 §2º Se precisar sair antes do término, avisar no início da gira, pedir licença ao guia chefe ou zeladora, guardar seus materiais e ajudar na limpeza/organização no dia seguinte.',
+          '5.1 §1º Chegar com 1 hora de antecedência (18h30) para troca de roupa e firmezas.',
           '5.2 Festas principais ocorrem aos sábados, entre 16h00 e 18h00.'
         ]
       },
       {
         cap: 'Capítulo VI — Do Decoro',
         items: [
-          '6.1 a 6.3 Manter decoro, boa conduta, bom senso e coerência entre o que se diz e o que se pratica, trajando-se adequadamente.',
+          '6.1 a 6.3 Manter decoro, boa conduta, bom senso e coerência entre o que se diz e o que se pratica.',
           '6.4 É expressamente proibido o uso de bebidas alcoólicas ou drogas nos dias de reunião.'
         ]
       },
       {
         cap: 'Capítulo VII — Deveres e Regras dos Médiuns',
         items: [
-          '7.1 a 7.3 Vínculo após no mínimo 26 reuniões consecutivas do ciclo de estudos (salvo orientação de Pai João de Minas, Pai Girassol ou Sr. Sultão das Matas), seguido de no mínimo 6 meses como Cambone (inclusive na porta/recepção).',
-          '7.4 Frequência mínima obrigatória de 2 a 3 reuniões por mês (não basta vir uma sexta por mês).',
-          '7.7 e 7.8 Saudar os irmãos com "Mukuiu" e dar as mãos; pedir bênção aos zeladores ao chegar e sair ("Sua bênção meu pai / minha mãe").',
-          '7.10 a 7.17 Proibido fumar no templo ou sair para fumar; proibido conversar na cozinha ou com a assistência; proibido sair da corrente para banheiro ou água sem autorização.',
+          '7.4 Frequência mínima obrigatória de 2 a 3 reuniões por mês.',
+          '7.7 e 7.8 Saudar os irmãos com "Mukuiu" e pedir bênção aos zeladores ao chegar e sair.',
           '7.18 Mensalidade obrigatória de todos os médiuns para manutenção, limpeza e conservação do templo.',
-          '7.21 e 7.22 Uso obrigatório de guias consagradas. Terminantemente proibido revelar consultas (pena de expulsão), incorporar fora do terreiro, estipular prazos ou encostar a mão no consulente durante o passe.',
-          '7.24 a 7.26 Entoar os pontos em voz alta e nítida, tomar banho de descarrego antes da sessão e manter o samburá/matula completo.'
+          '7.21 e 7.22 Uso obrigatório de guias consagradas e respeito rigoroso às normas de atendimento.'
         ]
       },
       {
         cap: 'Capítulo VIII — Frequência, Faltas e Disposições Finais',
         items: [
-          '8.1 Mais de 4 faltas consecutivas, mesmo justificadas, exigem consulta com Pai Girassol para programa de reajuste antes de voltar à corrente.',
-          '8.2 04 faltas seguidas sem autorização determinam o DESLIGAMENTO DEFINITIVO da corrente (licenças temporárias podem ser autorizadas por no máximo 6 meses).',
-          '8.3 Exige-se regularidade e frequência (não serão toleradas ausências alternadas como vir uma sessão e faltar outra). Férias devem ser acertadas caso a caso com os dirigentes.'
+          '8.1 Mais de 4 faltas consecutivas exigem consulta com Pai Girassol para programa de reajuste.',
+          '8.2 04 faltas seguidas sem autorização determinam o desligamento definitivo da corrente.'
         ]
       }
     ];
 
-    // =========================================================================
-    // NAVEGAÇÃO, MODAIS E UTILITÁRIOS
     // =========================================================================
     // AVATAR DA MÃE TATIZINHA (FOTO PERSONALIZÁVEL + RECORTE NÍTIDO)
     // =========================================================================
@@ -506,7 +516,7 @@
 
     function getTatizinhaAvatarHTML(sizeClasses = 'w-full h-full') {
       if (tatizinhaAvatarDataUrl) {
-        return `<img src="${tatizinhaAvatarDataUrl}" alt="Mãe Tatizinha" onerror="this.onerror=null; tatizinhaAvatarDataUrl=null; renderApp();" class="${sizeClasses} object-cover object-center" />`;
+        return `<img src="${tatizinhaAvatarDataUrl}" alt="Mãe Tatizinha" onerror="this.onerror=null; tatizinhaAvatarDataUrl=null; renderApp();" class="${sizeClasses} object-cover object-top" />`;
       }
       return `
         <svg viewBox="0 0 120 120" class="${sizeClasses}" aria-label="Avatar Mãe Tatizinha">
@@ -517,16 +527,12 @@
             </linearGradient>
           </defs>
           <rect width="120" height="120" fill="url(#tatiBg)" />
-          <!-- Pano de cabeça (Ojá) branco -->
           <path d="M22 52 C24 20, 96 20, 98 52 C92 44, 28 44, 22 52 Z" fill="#FFFFFF" />
           <path d="M32 34 C48 26, 72 26, 88 34" stroke="#E2E8F0" stroke-width="3" fill="none" stroke-linecap="round" />
-          <!-- Rosto acolhedor -->
           <circle cx="60" cy="60" r="24" fill="#8D5524" />
-          <!-- Olhos e sorriso -->
           <circle cx="51" cy="57" r="2.5" fill="#1E293B" />
           <circle cx="69" cy="57" r="2.5" fill="#1E293B" />
           <path d="M49 69 Q60 77 71 69" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" />
-          <!-- Roupa branca + Guias -->
           <path d="M18 120 C22 92, 98 92, 102 120 Z" fill="#FFFFFF" />
           <path d="M40 94 Q60 112 80 94" stroke="#0066B3" stroke-width="4" fill="none" />
           <path d="M44 98 Q60 116 76 98" stroke="#FACC15" stroke-width="3" fill="none" />
@@ -593,7 +599,7 @@
     function saveCroppedAvatar() {
       const canvas = document.getElementById('cropPreviewCanvas');
       if (!canvas) return;
-      tatizinhaAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      tatizinhaAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.92);
       closeCropModal();
       const floating = document.getElementById('floatingAvatarWrapper');
       if (floating) floating.innerHTML = getTatizinhaAvatarHTML('w-full h-full');
@@ -601,7 +607,6 @@
       showToast('Foto da Mãe Tatizinha atualizada!');
     }
 
-    // Inicialização
     function showToast(msg) {
       const box = document.getElementById('toastBox');
       if (!box) return;
@@ -613,6 +618,10 @@
 
     function navigateTo(tab) {
       currentTab = tab;
+      const mobileSelect = document.getElementById('mobileNavSelect');
+      if (mobileSelect && mobileSelect.value !== tab) {
+        mobileSelect.value = tab;
+      }
       document.querySelectorAll('.nav-pill').forEach(btn => {
         const isActive = btn.dataset.nav === tab;
         btn.className = isActive
@@ -704,7 +713,7 @@
             nova.codigo = data.codigo_qr;
             showToast('Senha salva no banco de dados!');
           } else {
-            showToast('Senha gerada localmente (verifique RLS no Supabase).');
+            showToast('Senha gerada localmente.');
           }
         } catch (err) {
           showToast('Senha gerada localmente.');
@@ -721,7 +730,6 @@
       renderApp();
     }
 
-    // Baixa a imagem do QR Code no celular/computador da assistência
     function baixarQrCodeAtual() {
       if (!senhaGeradaAtual) return;
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(senhaGeradaAtual.codigo)}`;
@@ -743,7 +751,6 @@
         });
     }
 
-    // Estado do Validador de Portaria (Modo Gestão)
     let resultadoValidacao = null;
 
     async function verificarCodigoPortaria(e) {
@@ -810,8 +817,8 @@
       chatMessages.push({ sender: 'user', text });
       const low = text.toLowerCase();
       let reply = 'Consultei o nosso Regimento Interno: mantenha a disciplina, o respeito à hierarquia e chegue sempre com antecedência para a harmonização.';
-      if (low.includes('senha') || low.includes('segunda')) {
-        reply = 'As senhas do Atendimento Fraterno de segunda-feira são geradas aqui mesmo na aba "Senhas (Seg)"! Basta preencher os dados e mostrar o QR Code na portaria.';
+      if (low.includes('senha') || low.includes('segunda') || low.includes('atendimento')) {
+        reply = 'As senhas do Atendimento de Segunda são geradas aqui mesmo na aba "Atendimento de Segunda"! Basta preencher os dados e mostrar o QR Code na portaria.';
       } else if (low.includes('horário') || low.includes('horario') || low.includes('gira') || low.includes('sexta')) {
         reply = 'Nossas giras acontecem às sextas-feiras (exceto a primeira do mês), das 19h30 às 22h00, com chegada obrigatória às 18h30 para troca de roupa e firmezas.';
       } else if (low.includes('roupa') || low.includes('uniforme') || low.includes('branco')) {
@@ -830,12 +837,12 @@
         <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-md space-y-3">
           <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">Associação Abassa de Ogunté - 7 Raios</span>
           <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal Oficial da Nossa Casa</h2>
-          <p class="text-xs text-sky-100 leading-relaxed">Aqui você encontra as senhas de segunda-feira, calendário de giras, pontos cantados, mensalidade e o Regimento Interno.</p>
+          <p class="text-xs text-sky-100 leading-relaxed">Aqui você encontra o Atendimento de Segunda, calendário de giras, pontos cantados, mensalidade e o Regimento Interno.</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <button onclick="navigateTo('senhas')" class="py-2.5 px-3 rounded-2xl bg-white text-brand-navy font-bold text-xs hover:bg-sky-50 transition">🎟️ Senhas (${restantes})</button>
-            <button onclick="navigateTo('calendario')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📅 Calendário</button>
-            <button onclick="navigateTo('pontos')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">🥁 Pontos</button>
-            <button onclick="navigateTo('regimento')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📖 Regimento</button>
+            <button type="button" onclick="navigateTo('senhas')" class="py-2.5 px-3 rounded-2xl bg-white text-brand-navy font-bold text-xs hover:bg-sky-50 transition">🎟️ Atend. Seg (${restantes})</button>
+            <button type="button" onclick="navigateTo('calendario')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📅 Calendário</button>
+            <button type="button" onclick="navigateTo('pontos')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">🥁 Pontos</button>
+            <button type="button" onclick="navigateTo('regimento')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📖 Regimento</button>
           </div>
         </section>
 
@@ -843,7 +850,7 @@
           <h3 class="text-sm font-bold text-slate-900">Próximos Trabalhos</h3>
           <div class="space-y-2.5">
             ${EVENTS_DATA.slice(0, 2).map(ev => `
-              <button onclick="openEventModal(${ev.id})" class="w-full text-left p-3.5 rounded-2xl bg-brand-iceLight hover:bg-brand-ice border border-slate-200/70 transition flex items-center justify-between gap-3">
+              <button type="button" onclick="openEventModal(${ev.id})" class="w-full text-left p-3.5 rounded-2xl bg-brand-iceLight hover:bg-brand-ice border border-slate-200/70 transition flex items-center justify-between gap-3">
                 <div>
                   <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.badgeColor}">${ev.type}</span>
                   <p class="text-xs font-bold text-slate-900 mt-1">${ev.title}</p>
@@ -868,7 +875,7 @@
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Atendimento Fraterno • Segunda-feira (${dataSeg})</span>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Atendimento de Segunda (${dataSeg})</span>
               <h2 class="text-lg font-bold text-slate-900 mt-1">Retirar Senha com QR Code</h2>
             </div>
             <div class="text-right shrink-0">
@@ -885,8 +892,8 @@
               <p class="text-[11px] font-mono text-slate-600 break-all">${senhaGeradaAtual.codigo}</p>
               <p class="text-xs text-slate-600">Salve o QR Code ou tire um print desta tela e apresente na portaria na segunda-feira.</p>
               <div class="flex flex-wrap justify-center gap-2 pt-1">
-                <button onclick="baixarQrCodeAtual()" class="px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold transition">⬇ Baixar QR Code</button>
-                <button onclick="senhaGeradaAtual = null; try{localStorage.removeItem('abassa_ultima_senha');}catch(e){} renderApp();" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Gerar outra senha</button>
+                <button type="button" onclick="baixarQrCodeAtual()" class="px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold transition">⬇ Baixar QR Code</button>
+                <button type="button" onclick="senhaGeradaAtual = null; try{localStorage.removeItem('abassa_ultima_senha');}catch(e){} renderApp();" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Gerar outra senha</button>
               </div>
             </div>
           ` : `
@@ -949,7 +956,7 @@
                   </div>
                   ${s.status === 'presente'
                     ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Presente ✓</span>`
-                    : `<button onclick="validarSenhaPortaria(${s.numero})" class="px-3 py-1.5 rounded-xl bg-brand-navy text-white font-semibold text-[11px] hover:bg-brand-navyDark">Validar</button>`
+                    : `<button type="button" onclick="validarSenhaPortaria(${s.numero})" class="px-3 py-1.5 rounded-xl bg-brand-navy text-white font-semibold text-[11px] hover:bg-brand-navyDark">Validar</button>`
                   }
                 </div>
               `).join('')}
@@ -964,14 +971,14 @@
       return `
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
           <h2 class="text-lg font-bold text-slate-900">Calendário de Giras e Festas</h2>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <div class="flex flex-wrap gap-1.5">
             ${['Todos', 'Gira', 'Festa', 'Obrigação'].map(f => `
-              <button onclick="calendarFilter='${f}'; renderApp();" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${calendarFilter === f ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-700'}">${f}</button>
+              <button type="button" onclick="calendarFilter='${f}'; renderApp();" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${calendarFilter === f ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-700'}">${f}</button>
             `).join('')}
           </div>
           <div class="space-y-2.5">
             ${list.map(ev => `
-              <button onclick="openEventModal(${ev.id})" class="w-full text-left p-4 rounded-2xl bg-brand-iceLight hover:bg-brand-ice border border-slate-200/70 transition space-y-1">
+              <button type="button" onclick="openEventModal(${ev.id})" class="w-full text-left p-4 rounded-2xl bg-brand-iceLight hover:bg-brand-ice border border-slate-200/70 transition space-y-1">
                 <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.badgeColor}">${ev.type}</span>
                 <p class="text-sm font-bold text-slate-900">${ev.title}</p>
                 <p class="text-xs text-slate-600">${ev.date}</p>
@@ -988,9 +995,9 @@
       return `
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
           <h2 class="text-lg font-bold text-slate-900">Pontos Cantados & Toques</h2>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          <div class="flex flex-wrap gap-1.5">
             ${linhagens.map(l => `
-              <button onclick="pontosFilter='${l}'; renderApp();" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${pontosFilter === l ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-700'}">${l}</button>
+              <button type="button" onclick="pontosFilter='${l}'; renderApp();" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap ${pontosFilter === l ? 'bg-brand-navy text-white' : 'bg-slate-100 text-slate-700'}">${l}</button>
             `).join('')}
           </div>
           <div class="space-y-3">
@@ -1022,7 +1029,7 @@
             <p class="font-bold">Precisa justificar este mês?</p>
             <p>A contribuição mantém nossa casa aberta (velas, água, luz e limpeza). Caso esteja passando por um momento difícil, registre aqui para a Mãe Sandra.</p>
             <textarea id="justInput" rows="2" placeholder="Escreva sua justificativa..." class="w-full p-2.5 rounded-xl border border-amber-300 bg-white focus:outline-none">${justificativaSalva}</textarea>
-            <button onclick="justificativaSalva = document.getElementById('justInput').value.trim(); mensalidadeStatus='Justificado (Aguardando ciência)'; showToast('Justificativa registrada!'); renderApp();" class="px-4 py-2 rounded-xl bg-brand-navy text-white font-semibold">Enviar Justificativa</button>
+            <button type="button" onclick="justificativaSalva = document.getElementById('justInput').value.trim(); mensalidadeStatus='Justificado (Aguardando ciência)'; showToast('Justificativa registrada!'); renderApp();" class="px-4 py-2 rounded-xl bg-brand-navy text-white font-semibold">Enviar Justificativa</button>
           </div>
         </section>
       `;
@@ -1097,7 +1104,7 @@
                 <p class="text-[11px] text-slate-500">Assistente Virtual da Associação</p>
               </div>
             </div>
-            <button onclick="triggerTatizinhaPhotoUpload()" class="px-3 py-1.5 rounded-xl bg-brand-ice text-brand-navy text-[11px] font-semibold">Trocar foto</button>
+            <button type="button" onclick="triggerTatizinhaPhotoUpload()" class="px-3 py-1.5 rounded-xl bg-brand-ice text-brand-navy text-[11px] font-semibold">Trocar foto</button>
           </div>
 
           <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
