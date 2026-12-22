@@ -527,6 +527,11 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
 
       document.querySelectorAll('.nav-pill').forEach(btn => {
         const aba = btn.dataset.nav;
+        if (aba === 'senhas') {
+          btn.textContent = geraSenha() ? 'Senhas (Seg)' : 'Painel de Senhas';
+          btn.classList.toggle('hidden', !geraSenha() && !vePainelSenhas());
+          return;
+        }
         if (temAprovacaoCompleta) {
           btn.classList.remove('hidden');
           return;
@@ -1123,6 +1128,8 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         tab = 'inicio';
       }
 
+      if (tab === 'senhas' && !geraSenha() && !vePainelSenhas()) tab = 'inicio';
+
       currentTab = tab;
       document.querySelectorAll('.nav-pill').forEach(btn => {
         const isActive = btn.dataset.nav === tab;
@@ -1539,6 +1546,15 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       navigateTo('inicio');
     }
 
+    function geraSenha() {
+      return !usuarioAtualPortal || usuarioAtualPortal.perfilEscolhido === 'assistencia';
+    }
+
+    // Gestora e Líder aprovados consultam o painel
+    function vePainelSenhas() {
+      return !!usuarioAtualPortal && ['gestor', 'lider'].includes(usuarioAtualPortal.perfilEscolhido) && usuarioAtualPortal.statusAprovacao === 'aprovado';
+    }
+
     function renderPainelAssistencia() {
       const botoes = [
         ['calendario', '📅', 'Calendário'],
@@ -1549,7 +1565,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       return `
         <h2 class="text-lg font-bold text-slate-900">Como podemos ajudar?</h2>
         <div class="grid grid-cols-2 gap-3">
-          ${botoes.map(([aba, icone, texto]) => `
+          ${botoes.filter(b => b[0] !== 'senhas' || geraSenha()).map(([aba, icone, texto]) => `
             <button onclick="navigateTo('${aba}')" class="min-h-[120px] p-4 rounded-3xl bg-white border border-slate-200 shadow-xs hover:bg-brand-ice transition flex flex-col items-center justify-center gap-2 text-center">
               <span class="text-3xl">${icone}</span>
               <span class="text-sm font-bold text-brand-navy">${texto}</span>
@@ -1582,9 +1598,9 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-md space-y-3">
           <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">Associação Abassa de Ogunté - 7 Raios</span>
           <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal Oficial da Nossa Casa</h2>
-          <p class="text-xs text-sky-100 leading-relaxed">Aqui você encontra as senhas de segunda-feira, calendário de giras, pontos cantados, mensalidade e o Regimento Interno.</p>
+          <p class="text-xs text-sky-100 leading-relaxed">Aqui você encontra o calendário de giras, pontos cantados, mensalidade e o Regimento Interno.</p>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <button onclick="navigateTo('senhas')" class="py-2.5 px-3 rounded-2xl bg-white text-brand-navy font-bold text-xs hover:bg-sky-50 transition">🎟️ Senhas (${restantes})</button>
+            ${vePainelSenhas() ? `<button onclick="navigateTo('senhas')" class="py-2.5 px-3 rounded-2xl bg-white text-brand-navy font-bold text-xs">🎟️ Painel de Senhas</button>` : ''}
             <button onclick="navigateTo('calendario')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📅 Calendário</button>
             <button onclick="navigateTo('pontos')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">🥁 Pontos</button>
             <button onclick="navigateTo('regimento')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📖 Regimento</button>
@@ -1617,7 +1633,18 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         : '';
 
       const podeGerar = geracaoAberta() && restantes > 0;
-      return `
+      const presentes = senhasEmitidas.filter(x => x.status === 'presente').length;
+      const painel = `
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <h2 class="text-lg font-bold text-slate-900">Painel de Senhas • ${dataSeg}</h2>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            ${[['Emitidas', senhasEmitidas.length], ['Presentes', presentes], ['Disponíveis', restantes]].map(([t, n]) => `
+              <div class="p-3 rounded-2xl bg-brand-iceLight border border-slate-200"><span class="block text-2xl font-extrabold text-brand-navy">${n}</span>${t}</div>`).join('')}
+          </div>
+          ${isAdminMode ? '' : senhasEmitidas.map(x => `<p class="text-sm p-2.5 rounded-xl bg-slate-50 border border-slate-200">#${String(x.numero).padStart(2, '0')} — ${x.nome} • ${x.status === 'presente' ? 'Presente ✓' : 'Aguardando'}</p>`).join('')}
+        </section>
+`;
+      const geracao = `
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4 text-center">
           <h2 class="text-lg font-bold text-slate-900">Atendimento Fraterno</h2>
           <p class="text-sm text-slate-600">Segunda-feira, ${dataSeg}, às 18h30</p>
@@ -1638,6 +1665,9 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
             ${podeGerar ? '' : `<p class="text-sm text-rose-700">${restantes > 0 ? 'Geração encerrada. Volta amanhã.' : 'As senhas desta semana acabaram.'}</p>`}
           `}
         </section>
+      `;
+      return `
+        ${geraSenha() ? geracao : painel}
 
         ${isAdminMode ? `
           <section class="bg-white rounded-3xl p-5 border border-amber-300 shadow-xs space-y-4">
