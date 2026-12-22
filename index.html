@@ -500,12 +500,13 @@
     // =========================================================================
     // AVATAR DA MÃE TATIZINHA (FOTO PERSONALIZÁVEL + RECORTE NÍTIDO)
     // =========================================================================
-    let tatizinhaAvatarDataUrl = null;
+    const TATIZINHA_DEFAULT_PHOTO = './mae-tatizinha.jpg';
+    let tatizinhaAvatarDataUrl = TATIZINHA_DEFAULT_PHOTO;
     let cropSourceImage = null;
 
     function getTatizinhaAvatarHTML(sizeClasses = 'w-full h-full') {
       if (tatizinhaAvatarDataUrl) {
-        return `<img src="${tatizinhaAvatarDataUrl}" alt="Mãe Tatizinha" class="${sizeClasses} object-cover object-center" />`;
+        return `<img src="${tatizinhaAvatarDataUrl}" alt="Mãe Tatizinha" onerror="this.onerror=null; tatizinhaAvatarDataUrl=null; renderApp();" class="${sizeClasses} object-cover object-center" />`;
       }
       return `
         <svg viewBox="0 0 120 120" class="${sizeClasses}" aria-label="Avatar Mãe Tatizinha">
