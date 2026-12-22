@@ -382,16 +382,25 @@
   </div>
 
   <!-- Leitor de QR Code (Portaria) -->
-  <div id="leitorModal" class="fixed inset-0 z-50 bg-slate-900 hidden flex-col items-center justify-center p-4 gap-3 text-center">
+  <div id="leitorModal" class="fixed inset-0 z-50 bg-slate-900 hidden flex-col items-center p-4 gap-3 text-center overflow-y-auto">
     <h3 class="text-white font-bold">Leitura na porta</h3>
     <video id="leitorVideo" playsinline muted class="w-full max-w-sm rounded-2xl bg-black"></video>
     <div id="leitorResultado" class="w-full max-w-sm p-4 rounded-2xl bg-white text-slate-800 font-bold"></div>
+    <button id="leitorAbrirFicha" class="hidden shrink-0 w-full max-w-sm py-3 rounded-2xl bg-amber-400 text-slate-900 font-bold">📝 Abrir ficha de atendimento</button>
+    <div id="leitorFicha" class="hidden w-full max-w-sm p-4 rounded-2xl bg-white text-left text-sm space-y-3">
+      <p id="fichaTitulo" class="font-bold text-brand-navy"></p>
+      <label class="block font-semibold">Entidade que realizou o atendimento<input id="fichaEntidade" type="text" class="mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal" /></label>
+      <label class="block font-semibold">Tratamento indicado<textarea id="fichaTratamento" rows="3" class="mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal"></textarea></label>
+      <label class="block font-semibold">Retorno<select id="fichaRetorno" class="mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal bg-white"><option>Não precisa</option><option>Semanal</option><option>Quinzenal</option><option>Mensal</option></select></label>
+      <label class="block font-semibold">Número de etapas indicadas<input id="fichaEtapas" type="number" min="0" class="mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal" /></label>
+      <button id="fichaSalvar" class="w-full py-3 rounded-xl bg-brand-navy text-white font-bold">Salvar ficha</button>
+    </div>
     <button id="leitorProximo" onclick="abrirLeitor()" class="hidden w-full max-w-sm py-3 rounded-2xl bg-emerald-600 text-white font-bold">Ler próximo</button>
     <button onclick="fecharLeitor()" class="w-full max-w-sm py-3 rounded-2xl bg-white/15 text-white font-bold">Fechar</button>
   </div>
 
   <!-- Toast de Notificação -->
-  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg">
+  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg">
     Mensagem
   </div>
 
@@ -1164,7 +1173,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         nascimento: '',
         whatsapp: '',
         observacao: '',
-        codigo: `ABASSA-${getProximaSegunda()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+        codigo: `ABASSA-${getProximaSegunda()}-${numero}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
         status: 'emitida'
       };
       senhasEmitidas.push(senhaGeradaAtual);
@@ -1211,7 +1220,9 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       const modal = document.getElementById('leitorModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.getElementById('leitorProximo').classList.add('hidden');
+      ['leitorProximo', 'leitorAbrirFicha', 'leitorFicha'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('leitorVideo').classList.remove('hidden');
+      document.getElementById('leitorResultado').classList.remove('hidden');
       mostrarLeitura('Aponte a câmera para o QR Code', 'bg-white text-slate-800');
       try {
         leitorStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -1238,7 +1249,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
     function conferirLeitura(codigo) {
       pararCamera();
       document.getElementById('leitorProximo').classList.remove('hidden');
-      const m = codigo.match(/^ABASSA-(\d{4}-\d{2}-\d{2})-[A-Z0-9]+$/);
+      const m = codigo.match(/^ABASSA-(\d{4}-\d{2}-\d{2})-[A-Z0-9-]+$/);
       if (!m || m[1] !== getProximaSegunda()) {
         mostrarLeitura('❌ Senha inválida ou de outra data', 'bg-rose-100 text-rose-900');
         return;
@@ -1246,12 +1257,48 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       let lidas = [];
       try { lidas = JSON.parse(localStorage.getItem('abassa_lidas')) || []; } catch (e) {}
       if (lidas.includes(codigo)) {
-        mostrarLeitura('⚠️ Esta senha já foi utilizada', 'bg-amber-100 text-amber-900');
+        mostrarLeitura('⚠️ Entrada já registrada para esta senha', 'bg-amber-100 text-amber-900');
+        const botao = document.getElementById('leitorAbrirFicha');
+        botao.classList.remove('hidden');
+        botao.onclick = () => abrirFicha(codigo);
         return;
       }
       lidas.push(codigo);
       try { localStorage.setItem('abassa_lidas', JSON.stringify(lidas)); } catch (e) {}
       mostrarLeitura('✅ Entrada liberada', 'bg-emerald-100 text-emerald-900');
+    }
+
+    function lerFichas() {
+      try { return JSON.parse(localStorage.getItem('abassa_fichas')) || {}; } catch (e) { return {}; }
+    }
+
+    function abrirFicha(codigo) {
+      const senha = senhasEmitidas.find(x => x.codigo === codigo);
+      const numero = codigo.split('-')[4];
+      const ficha = lerFichas()[codigo] || {};
+      document.getElementById('fichaTitulo').textContent =
+        `Senha ${codigo.split('-').length > 5 ? '#' + numero : ''} — ${senha ? senha.nome : 'nome virá do banco'}`;
+      document.getElementById('fichaEntidade').value = ficha.entidade || '';
+      document.getElementById('fichaTratamento').value = ficha.tratamento || '';
+      document.getElementById('fichaRetorno').value = ficha.retorno || 'Não precisa';
+      document.getElementById('fichaEtapas').value = ficha.etapas || '';
+      ['leitorVideo', 'leitorResultado', 'leitorAbrirFicha'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('leitorFicha').classList.remove('hidden');
+      document.getElementById('fichaSalvar').onclick = () => salvarFicha(codigo);
+    }
+
+    function salvarFicha(codigo) {
+      const valor = id => document.getElementById(id).value.trim();
+      if (!valor('fichaEntidade')) {
+        showToast('Informe a entidade.');
+        return;
+      }
+      const fichas = lerFichas();
+      fichas[codigo] = { entidade: valor('fichaEntidade'), tratamento: valor('fichaTratamento'), retorno: valor('fichaRetorno'), etapas: valor('fichaEtapas') };
+      try { localStorage.setItem('abassa_fichas', JSON.stringify(fichas)); } catch (e) {}
+      document.getElementById('leitorFicha').classList.add('hidden');
+      document.getElementById('leitorResultado').classList.remove('hidden');
+      mostrarLeitura('✅ Ficha salva neste aparelho', 'bg-emerald-100 text-emerald-900');
     }
 
     function fecharLeitor() {
