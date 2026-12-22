@@ -87,7 +87,7 @@
       </button>
 
       <!-- Alternador Modo Médium / Modo Gestão (Mãe Sandra) -->
-      <button id="toggleAdminBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
+      <button id="toggleAdminBtn" onclick="toggleAdminMode()" class="hidden px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
         <span id="adminBtnLabel">Modo Gestão (Sandra)</span>
       </button>
       <!-- Perfil do Usuário Logado no Canto Superior Direito (aparece após login) -->
@@ -525,6 +525,11 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
     }
 
+    function mostrarBotaoGestao() {
+      const pode = usuarioAtualPortal && usuarioAtualPortal.perfilEscolhido === 'gestor' && usuarioAtualPortal.statusAprovacao === 'aprovado';
+      document.getElementById('toggleAdminBtn').classList.toggle('hidden', !pode);
+    }
+
     function atualizarTopoPerfilUsuario() {
       const wrap = document.getElementById('perfilTopoWrapper');
       if (!wrap) return;
@@ -535,6 +540,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
 
       wrap.classList.remove('hidden');
+      mostrarBotaoGestao();
       const nomeExibido = dadosCadastraisUsuario.nome || usuarioAtualPortal.nome || 'Usuário';
       const cargoExibido = usuarioAtualPortal.rotulo || 'Assistência';
 
@@ -697,6 +703,8 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
       usuarioAtualPortal = null;
       isAdminMode = false;
+      document.getElementById('adminBtnLabel').textContent = 'Modo Gestão (Sandra)';
+      mostrarBotaoGestao();
       atualizarTopoPerfilUsuario();
       mostrarPassoTipo();
       abrirBoasVindasModal();
@@ -1354,6 +1362,12 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       renderApp();
     }
 
+    function simularAprovacao() {
+      usuarioAtualPortal.statusAprovacao = 'aprovado';
+      atualizarTopoPerfilUsuario();
+      navigateTo('inicio');
+    }
+
     function renderPainelAssistencia() {
       const botoes = [
         ['calendario', '📅', 'Calendário'],
@@ -1376,9 +1390,18 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
 
     function renderInicioView() {
       const aprovado = usuarioAtualPortal && usuarioAtualPortal.statusAprovacao === 'aprovado';
-      if (!aprovado) return renderPainelAssistencia();
+      if (!aprovado) {
+        const pendente = usuarioAtualPortal && usuarioAtualPortal.statusAprovacao === 'pendente_aprovacao';
+        return (pendente ? `
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-3">
+            <p>Aguardando aprovação. Por enquanto você tem o acesso da Assistência.</p>
+            <button onclick="simularAprovacao()" class="w-full py-3 rounded-2xl border-2 border-dashed border-amber-500 font-bold">🧪 Simular aprovação (teste)</button>
+          </div>` : '') + renderPainelAssistencia();
+      }
+      const botaoLeitor = '<button onclick="abrirLeitor()" class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm">📷 Ler QR Code (Portaria)</button>';
       const restantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
       return `
+        ${botaoLeitor}
         <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-md space-y-3">
           <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">Associação Abassa de Ogunté - 7 Raios</span>
           <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal Oficial da Nossa Casa</h2>
