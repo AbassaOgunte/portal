@@ -399,6 +399,11 @@
     <button onclick="fecharLeitor()" class="w-full max-w-sm py-3 rounded-2xl bg-white/15 text-white font-bold">Fechar</button>
   </div>
 
+  <!-- Finalizar cadastro (Médium da casa) -->
+  <div id="cadastroModal" class="fixed inset-0 z-50 bg-brand-iceLight hidden overflow-y-auto p-4">
+    <div id="cadastroConteudo" class="max-w-md mx-auto bg-white rounded-3xl p-5 border border-slate-200 space-y-3 text-sm"></div>
+  </div>
+
   <!-- Toast de Notificação -->
   <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg">
     Mensagem
@@ -711,6 +716,8 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         } catch (err) {}
       }
       usuarioAtualPortal = null;
+      dadosCadastro = {};
+      passoCadastro = 0;
       isAdminMode = false;
       document.getElementById('adminBtnLabel').textContent = 'Modo Gestão (Sandra)';
       mostrarBotaoGestao();
@@ -781,6 +788,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       aplicarFiltroAbasVisaoInicial();
       fecharBoasVindasModal();
       navigateTo('inicio');
+      if (usuarioAtualPortal.perfilEscolhido === 'medium') abrirCadastro();
     }
     let currentTab = 'inicio';
     let isAdminMode = false;
@@ -1409,6 +1417,122 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       renderApp();
     }
 
+    // [campo, rótulo, tipo, obrigatório, só aparece se]
+    const PASSOS_CADASTRO = [
+      ['Dados pessoais', [
+        ['nome_completo', 'Nome completo', 'text', true],
+        ['data_nascimento', 'Data de nascimento', 'date', true],
+        ['nome_responsavel', 'Nome do responsável (menor de idade)', 'text', true, 'menor'],
+        ['estado_civil', 'Estado civil', 'text'],
+        ['rg', 'RG', 'text'],
+        ['cpf', 'CPF', 'text', true],
+        ['profissao', 'Profissão', 'text']]],
+      ['Endereço e contatos', [
+        ['endereco', 'Endereço', 'text'],
+        ['bairro', 'Bairro', 'text'],
+        ['cep', 'CEP', 'text'],
+        ['cidade', 'Cidade', 'text'],
+        ['uf', 'UF', 'text'],
+        ['telefone_fixo', 'Telefone fixo', 'tel'],
+        ['celular_whatsapp', 'Celular / WhatsApp', 'tel', true]]],
+      ['Saúde e emergência', [
+        ['emergencia_nome', 'Contato de emergência', 'text', true],
+        ['emergencia_telefone', 'Telefone de emergência', 'tel', true],
+        ['tem_convenio_medico', 'Tem convênio médico?', 'simnao'],
+        ['convenio_nome', 'Nome do convênio', 'text', false, 'tem_convenio_medico'],
+        ['convenio_telefone', 'Telefone do convênio', 'tel', false, 'tem_convenio_medico'],
+        ['convenio_carteirinha', 'Número da carteirinha', 'text', false, 'tem_convenio_medico'],
+        ['tem_deficiencia', 'Tem alguma deficiência?', 'simnao'],
+        ['deficiencia_qual', 'Qual?', 'text', false, 'tem_deficiencia'],
+        ['tem_doenca_grave', 'Tem alguma doença grave?', 'simnao'],
+        ['doenca_grave_qual', 'Qual?', 'text', false, 'tem_doenca_grave'],
+        ['toma_medicamento', 'Toma algum medicamento?', 'simnao'],
+        ['medicamento_qual', 'Qual?', 'text', false, 'toma_medicamento'],
+        ['hospital_preferencia', 'Hospital de preferência', 'text']]],
+      ['Regimento', []]
+    ];
+    let passoCadastro = 0;
+    let dadosCadastro = {};
+
+    function ehMenor() {
+      if (!dadosCadastro.data_nascimento) return false;
+      const limite = new Date();
+      limite.setFullYear(limite.getFullYear() - 18);
+      return dadosCadastro.data_nascimento > dataLocal(limite);
+    }
+
+    function campoVisivel(c) {
+      if (!c[4]) return true;
+      return c[4] === 'menor' ? ehMenor() : dadosCadastro[c[4]] === 'Sim';
+    }
+
+    function abrirCadastro() {
+      dadosCadastro.nome_completo = dadosCadastro.nome_completo || (usuarioAtualPortal.nome === 'Participante' ? '' : usuarioAtualPortal.nome);
+      document.getElementById('cadastroModal').classList.remove('hidden');
+      renderCadastro();
+    }
+
+    function fecharCadastro() {
+      document.getElementById('cadastroModal').classList.add('hidden');
+      navigateTo('inicio');
+    }
+
+    function mudarCampo(campo, valor) {
+      dadosCadastro[campo] = valor.trim();
+      if (campo === 'data_nascimento' || campo.startsWith('tem_') || campo === 'toma_medicamento') renderCadastro();
+    }
+
+    function renderCadastro() {
+      const [titulo, campos] = PASSOS_CADASTRO[passoCadastro];
+      const estilo = 'mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal bg-white';
+      const html = campos.filter(campoVisivel).map(([id, rotulo, tipo, obrigatorio]) => {
+        const v = String(dadosCadastro[id] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const entrada = tipo === 'simnao'
+          ? `<select onchange="mudarCampo('${id}', this.value)" class="${estilo}"><option>Não</option><option ${v === 'Sim' ? 'selected' : ''}>Sim</option></select>`
+          : `<input type="${tipo}" value="${v}" onchange="mudarCampo('${id}', this.value)" class="${estilo}" />`;
+        return `<label class="block font-semibold text-slate-700">${rotulo}${obrigatorio ? ' *' : ''}${entrada}</label>`;
+      }).join('');
+      const regimento = passoCadastro < 3 ? '' : `
+        <details class="p-3 rounded-xl bg-brand-iceLight border border-slate-200">
+          <summary class="font-bold text-brand-navy">Ler o Regimento Interno</summary>
+          ${REGIMENTO_CHAPTERS.map(c => `<p class="font-bold mt-3">${c.cap}</p>${c.items.map(i => `<p class="text-xs mt-1">${i}</p>`).join('')}`).join('')}
+        </details>
+        <label class="flex gap-2 items-start font-semibold"><input type="checkbox" ${dadosCadastro.aceite ? 'checked' : ''} onchange="dadosCadastro.aceite = this.checked" class="mt-1" /> Li e aceito o Regimento Interno.</label>`;
+      document.getElementById('cadastroConteudo').innerHTML = `
+        <p class="text-xs font-bold text-slate-500">Finalize seu cadastro • ${passoCadastro + 1} de 4</p>
+        <h2 class="text-lg font-bold text-slate-900">${titulo}</h2>
+        ${html}${regimento}
+        <div class="flex gap-2 pt-2">
+          ${passoCadastro ? '<button onclick="passoCadastro--; renderCadastro()" class="flex-1 py-3 rounded-2xl bg-slate-100 font-bold">Voltar</button>' : ''}
+          <button onclick="avancarCadastro()" class="flex-1 py-3 rounded-2xl bg-brand-navy text-white font-bold">${passoCadastro < 3 ? 'Próximo' : 'Enviar para aprovação'}</button>
+        </div>
+        <button onclick="fecharCadastro()" class="w-full text-xs text-slate-500 underline">Terminar depois</button>`;
+    }
+
+    function avancarCadastro() {
+      const falta = PASSOS_CADASTRO[passoCadastro][1].find(c => c[3] && campoVisivel(c) && !dadosCadastro[c[0]]);
+      if (falta) {
+        showToast('Preencha: ' + falta[1]);
+        return;
+      }
+      if (passoCadastro < 3) {
+        passoCadastro++;
+        renderCadastro();
+        document.getElementById('cadastroModal').scrollTop = 0;
+        return;
+      }
+      if (!dadosCadastro.aceite) {
+        showToast('Marque o aceite do Regimento.');
+        return;
+      }
+      // Protótipo: os dados ficam só na memória da página
+      usuarioAtualPortal.cadastroCompleto = true;
+      usuarioAtualPortal.nome = dadosCadastraisUsuario.nome = dadosCadastro.nome_completo;
+      atualizarTopoPerfilUsuario();
+      fecharCadastro();
+      showToast('Solicitação enviada!');
+    }
+
     function simularAprovacao() {
       usuarioAtualPortal.statusAprovacao = 'aprovado';
       atualizarTopoPerfilUsuario();
@@ -1439,11 +1563,17 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       const aprovado = usuarioAtualPortal && usuarioAtualPortal.statusAprovacao === 'aprovado';
       if (!aprovado) {
         const pendente = usuarioAtualPortal && usuarioAtualPortal.statusAprovacao === 'pendente_aprovacao';
-        return (pendente ? `
+        const faltaCadastro = pendente && usuarioAtualPortal.perfilEscolhido === 'medium' && !usuarioAtualPortal.cadastroCompleto;
+        const aviso = !pendente ? '' : faltaCadastro ? `
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-3">
-            <p>Aguardando aprovação. Por enquanto você tem o acesso da Assistência.</p>
+            <p>Falta finalizar seu cadastro para pedir a aprovação.</p>
+            <button onclick="abrirCadastro()" class="w-full py-3 rounded-2xl bg-brand-navy text-white font-bold">Finalizar cadastro</button>
+          </div>` : `
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-3">
+            <p>Solicitação enviada para a gestora da casa e o gestor técnico. Enquanto isso, você tem o acesso da Assistência.</p>
             <button onclick="simularAprovacao()" class="w-full py-3 rounded-2xl border-2 border-dashed border-amber-500 font-bold">🧪 Simular aprovação (teste)</button>
-          </div>` : '') + renderPainelAssistencia();
+          </div>`;
+        return aviso + renderPainelAssistencia();
       }
       const botaoLeitor = '<button onclick="abrirLeitor()" class="w-full py-4 rounded-2xl bg-emerald-600 text-white font-bold text-sm">📷 Ler QR Code (Portaria)</button>';
       const restantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
