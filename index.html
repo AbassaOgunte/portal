@@ -83,10 +83,60 @@
         </div>
       </button>
 
-      <!-- Alternador Modo Médium / Modo Gestão (Mãe Sandra) -->
-      <button type="button" id="toggleAdminBtn" onclick="toggleAdminMode()" class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-semibold transition flex items-center gap-1.5 shrink-0">
-        <span id="adminBtnLabel">Modo Gestão (Sandra)</span>
-      </button>
+      <!-- Botão de Perfil do Usuário (Estilo Google) no Canto Superior Direito -->
+      <div class="relative shrink-0" id="profileMenuWrapper">
+        <button
+          type="button"
+          onclick="toggleProfileMenu(event)"
+          aria-label="Abrir menu do meu perfil"
+          class="w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 border-2 border-white/60 overflow-hidden flex items-center justify-center text-xs font-bold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-amber-300"
+        >
+          <span id="headerProfileAvatar">M</span>
+        </button>
+
+        <!-- Menu Suspenso do Perfil -->
+        <div
+          id="profileDropdown"
+          class="hidden absolute right-0 mt-2 w-64 rounded-2xl bg-white text-slate-800 shadow-2xl border border-slate-200 overflow-hidden z-50 text-xs"
+        >
+          <div class="p-3.5 bg-brand-iceLight border-b border-slate-200/80 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-full bg-brand-navy text-white overflow-hidden flex items-center justify-center font-bold text-sm shrink-0">
+              <span id="dropdownProfileAvatar">M</span>
+            </div>
+            <div class="min-w-0">
+              <p id="dropdownProfileName" class="font-bold text-slate-900 truncate">Médium da Casa</p>
+              <p id="dropdownProfileStatus" class="text-[10px] font-semibold text-amber-700 mt-0.5">Ficha pendente de envio</p>
+            </div>
+          </div>
+
+          <div class="p-1.5 space-y-0.5">
+            <button
+              type="button"
+              onclick="closeProfileMenu(); navigateTo('cadastro');"
+              class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-brand-ice transition flex items-center gap-2.5 font-semibold text-slate-700"
+            >
+              <span>📋</span>
+              <span>Meu Cadastro / Ficha Oficial</span>
+            </button>
+            <button
+              type="button"
+              onclick="closeProfileMenu(); triggerUserProfilePhotoUpload();"
+              class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-brand-ice transition flex items-center gap-2.5 font-semibold text-slate-700"
+            >
+              <span>📷</span>
+              <span>Trocar foto de perfil</span>
+            </button>
+            <button
+              type="button"
+              onclick="closeProfileMenu(); toggleAdminMode();"
+              class="w-full text-left px-3 py-2.5 rounded-xl hover:bg-amber-50 transition flex items-center gap-2.5 font-semibold text-brand-navy border-t border-slate-100 mt-1 pt-2.5"
+            >
+              <span>🔑</span>
+              <span id="adminBtnLabel">Modo Gestão (Sandra)</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Menu de Navegação (Seletor rápido no celular + Barra horizontal no desktop) -->
@@ -249,6 +299,9 @@
   <!-- Input oculto para carregar a imagem real da Mãe Tatizinha -->
   <input type="file" id="tatizinhaPhotoInput" accept="image/*" class="hidden" onchange="handleTatizinhaPhotoUpload(event)" />
 
+  <!-- Input oculto para carregar a foto de perfil do médium -->
+  <input type="file" id="userProfilePhotoInput" accept="image/*" class="hidden" onchange="handleUserProfilePhotoUpload(event)" />
+
   <script>
     // =========================================================================
     // CONEXÃO REAL COM O SUPABASE (BANCO DE DADOS DA CASA)
@@ -333,206 +386,159 @@
       if (salva) senhaGeradaAtual = JSON.parse(salva);
     } catch (e) {}
 
-    // Frases da Mãe Tatizinha (adicione aqui apenas as falas reais dela)
-    const TATIZINHA_QUOTES = [];
+    let cadastrosPendentes = [];
+    try {
+      const salvosCad = localStorage.getItem('abassa_cadastros_mediuns');
+      if (salvosCad) cadastrosPendentes = JSON.parse(salvosCad);
+    } catch (e) {}
+    let cadastroEnviadoSucesso = false;
 
-    function getRandomTatizinhaQuote() {
-      if (!TATIZINHA_QUOTES.length) return '';
-      return TATIZINHA_QUOTES[Math.floor(Math.random() * TATIZINHA_QUOTES.length)];
+    // Estado do Perfil do Usuário (Canto Superior Direito)
+    let userProfile = {
+      nome: 'Médium da Casa',
+      foto: null,
+      status: 'Ficha pendente de envio'
+    };
+    try {
+      const savedProfile = localStorage.getItem('abassa_user_profile');
+      if (savedProfile) userProfile = { ...userProfile, ...JSON.parse(savedProfile) };
+    } catch (e) {}
+
+    function getUserInitials(name) {
+      const parts = (name || 'M').trim().split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+      return (parts[0][0] || 'M').toUpperCase();
     }
 
-    let chatMessages = [
-      {
-        sender: 'tatizinha',
-        quote: '',
-        text: 'Olá! Sou a Mãe Tatizinha, assistente virtual do portal da nossa casa. Pode mandar sua dúvida sobre horários, uniforme, regimento, pontos ou mensalidade!'
-      }
-    ];
+    function updateProfileUI() {
+      const headerAvatar = document.getElementById('headerProfileAvatar');
+      const dropdownAvatar = document.getElementById('dropdownProfileAvatar');
+      const nameEl = document.getElementById('dropdownProfileName');
+      const statusEl = document.getElementById('dropdownProfileStatus');
 
+      const avatarHTML = userProfile.foto
+        ? `<img src="${userProfile.foto}" alt="Foto de perfil" class="w-full h-full object-cover" />`
+        : getUserInitials(userProfile.nome);
+
+      if (headerAvatar) headerAvatar.innerHTML = avatarHTML;
+      if (dropdownAvatar) dropdownAvatar.innerHTML = avatarHTML;
+      if (nameEl) nameEl.textContent = userProfile.nome;
+      if (statusEl) {
+        statusEl.textContent = userProfile.status;
+        statusEl.className = userProfile.status.toLowerCase().includes('aprovado')
+          ? 'text-[10px] font-semibold text-emerald-700 mt-0.5'
+          : 'text-[10px] font-semibold text-amber-700 mt-0.5';
+      }
+    }
+
+    function toggleProfileMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('profileDropdown');
+      if (!dd) return;
+      dd.classList.toggle('hidden');
+    }
+
+    function closeProfileMenu() {
+      const dd = document.getElementById('profileDropdown');
+      if (dd) dd.classList.add('hidden');
+    }
+
+    function triggerUserProfilePhotoUpload() {
+      const input = document.getElementById('userProfilePhotoInput');
+      if (input) input.click();
+    }
+
+    function handleUserProfilePhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        userProfile.foto = e.target.result;
+        try {
+          localStorage.setItem('abassa_user_profile', JSON.stringify(userProfile));
+        } catch (err) {}
+        updateProfileUI();
+        showToast('Foto de perfil atualizada!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    document.addEventListener('click', function (e) {
+      const wrapper = document.getElementById('profileMenuWrapper');
+      if (wrapper && !wrapper.contains(e.target)) {
+        closeProfileMenu();
+      }
+    });
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+    }
+
+    // Dados base e helpers da Assistente (evita ReferenceError ao carregar)
     const EVENTS_DATA = [
       {
         id: 1,
         type: 'Gira',
-        badgeColor: 'bg-sky-100 text-brand-navy',
-        title: 'Gira de Pretos Velhos & Atendimento Fraterno',
-        date: 'Sexta-feira • Chegada 18h30 | Início 19h30 às 22h00',
-        dress: 'Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá (pano de cabeça) e pano da costa. Homens: bata e calça branca, toalha branca e filá branco.',
-        items: 'Guias consagradas obrigatórias, caderno/caneta para cambonos e elementos do samburá das entidades.',
-        note: 'Chegar com 1 hora de antecedência (18h30) para troca de roupa, firmezas e silêncio de harmonização.'
-      },
-      {
-        id: 2,
-        type: 'Gira',
-        badgeColor: 'bg-emerald-100 text-emerald-800',
-        title: 'Gira de Caboclos (Pai Girassol & Sultão das Matas)',
-        date: 'Sexta-feira • Chegada 18h30 | Início 19h30 às 22h00',
-        dress: 'Uniforme branco completo da corrente conforme Cap. IV do Regimento Interno.',
-        items: 'Guias de proteção, fumo/elementos autorizados no samburá e toalha branca.',
-        note: 'Manter a firmeza dos pontos cantados em voz alta e nítida durante toda a sessão.'
-      },
-      {
-        id: 3,
-        type: 'Festa',
-        badgeColor: 'bg-amber-100 text-amber-900',
-        title: 'Festa de Iemanjá / Mãe Ogunté',
-        date: 'Sábado • Início às 17h00 (Chegada 15h30)',
-        dress: 'Roupas de Orixá autorizadas pela Zeladora Sandra (bata/saia na cor do Orixá, ojá, pano da costa e toalhas).',
-        items: 'Flores brancas/azuis conforme orientação prévia da diretoria e guias de Orixá.',
-        note: 'As festas principais ocorrem aos sábados entre 16h e 18h, com abertura solene da corrente.'
-      },
-      {
-        id: 4,
-        type: 'Obrigação',
-        badgeColor: 'bg-purple-100 text-purple-900',
-        title: 'Trabalho Fechado de Firmeza & Desenvolvimento',
-        date: 'Data definida pela Chefia Espiritual',
-        dress: 'Roupa branca de preceito, banho de descarrego tomado antes de sair de casa.',
-        items: 'Lista individual passada pela Zeladora Sandra ou cambono chefe.',
-        note: 'Participação restrita aos médiuns convocados pelos zeladores e chefia espiritual (Cap. VII, item 7.19).'
+        badgeColor: 'bg-brand-ice text-brand-navy',
+        title: 'Gira de Atendimento Fraterno',
+        date: 'Sexta-feira • Chegada 18h30 | Início 19h30',
+        dress: 'Roupa branca completa conforme o Regimento Interno.',
+        items: 'Toalha branca, guia de trabalho e garrafinha de água.',
+        note: 'Chegar com antecedência para troca de roupa e firmeza.'
       }
     ];
 
     const PONTOS_DATA = [
       {
-        linhagem: 'Oxalá',
-        tagColor: 'bg-slate-100 text-slate-800',
-        titulo: 'Abertura — Oxalá Meu Pai',
-        toque: 'Ijexá / Nagô suave',
-        letra: 'Oxalá meu Pai,\nTem pena de nós, tem dó...\nSe a volta do mundo é grande,\nSeus poderes são maiores!',
-        instrumentoNota: 'Toque cadenciado e reverente, sustentando a entrada e a saudação inicial do congá.'
-      },
-      {
         linhagem: 'Ogum',
         tagColor: 'bg-blue-100 text-blue-900',
-        titulo: 'Saudação a Ogum Beira-Mar',
-        toque: 'Congo / Samba de Angola',
-        letra: 'Beira-Mar, auê Beira-Mar!\nOgum já jurou bandeira\nNos campos do Humaitá!\nOgum já venceu demanda,\nVamos todos saravá!',
-        instrumentoNota: 'Marcação firme no rum e resposta dobrada no lé para firmar a corrente de proteção.'
-      },
-      {
-        linhagem: 'Caboclos',
-        tagColor: 'bg-emerald-100 text-emerald-900',
-        titulo: 'Chamada de Caboclo — Pai Girassol',
-        toque: 'Samba Caboclo',
-        letra: 'Estava na beira do rio,\nSem poder atravessar,\nChamei pelo Caboclo,\nCaboclo veio me ajudar!',
-        instrumentoNota: 'Ritmo vibrante e alegre; todos os médiuns devem cantar alto e nítido.'
-      },
-      {
-        linhagem: 'Pretos Velhos',
-        tagColor: 'bg-amber-100 text-amber-900',
-        titulo: 'Saudação a Pai João de Minas',
-        toque: 'Congo Lento / Barravento suave',
-        letra: 'Adorei as almas,\nAs almas me atenderam...\nEram as santas almas,\nLá do cruzeiro!',
-        instrumentoNota: 'Toque baixo e acolhedor, permitindo ouvir as orientações durante as consultas.'
-      },
-      {
-        linhagem: 'Iemanjá / Ogunté',
-        tagColor: 'bg-sky-100 text-brand-navy',
-        titulo: 'Saudação à Mãe Ogunté',
-        toque: 'Ijexá das Águas',
-        letra: 'Odociaba minha Mãe,\nRainha do mar!\nOgunté vem nas ondas,\nSeus filhos abençoar!',
-        instrumentoNota: 'Toque fluido como o movimento das ondas do mar.'
-      },
-      {
-        linhagem: 'Exu',
-        tagColor: 'bg-rose-100 text-rose-900',
-        titulo: 'Firmeza da Porteira',
-        toque: 'Barra-vento / Congo de Exu',
-        letra: 'Deu meia-noite,\nO galo já cantou...\nSeu Tranca-Ruas é o dono da gira,\nOi corre gira que Ogum mandou!',
-        instrumentoNota: 'Segurar o andamento sem acelerar demais para manter a concentração da corrente.'
+        toque: 'Ijexá / Barra-Vento',
+        titulo: 'Ponto de Abertura (Exemplo)',
+        letra: 'Adicione os pontos oficiais da casa no painel ou banco de dados.',
+        instrumentoNota: 'Definido pelos ogãs da casa.'
       }
     ];
 
     const REGIMENTO_CHAPTERS = [
       {
-        cap: 'Capítulo I — Introdução e Finalidade',
+        cap: 'Capítulo I — Horários e Chegada',
         items: [
-          '1.1 Familiarizar o médium com o templo e orientar nas questões comportamentais para harmonia com suas entidades e consigo mesmo.',
-          '1.2 O templo é uma casa religiosa (religar o homem a Deus), onde disciplina e hierarquia devem ser mantidas.',
-          '1.3 Não condizem com a filosofia da casa tensões, contendas, intrigas, rivalidades ou vaidades. A Zeladora pode indicar terapias ou afastar o médium quando necessário.'
+          'As giras acontecem às sextas-feiras (exceto a primeira sexta do mês), das 19h30 às 22h00.',
+          'Os médiuns devem chegar às 18h30 para troca de roupa e preparação.'
         ]
       },
       {
-        cap: 'Capítulo II e III — Prática da Religião e Objetivos do Abassá',
+        cap: 'Capítulo II — Vestimenta',
         items: [
-          '2.1 Devoção às almas (Pretos Velhos, Caboclos, Crianças, Exus e outras almas) para a prática da caridade.',
-          '2.2 e 2.3 Desenvolvimento mediúnico, doutrinário e preparação sacerdotal para os chamados a esse caminho.',
-          '3.1 a 3.4 Prática da Umbanda sem crendices ou superstições, elevando coração e mente a Deus pela fé e aplicando o Evangelho no dia a dia.'
-        ]
-      },
-      {
-        cap: 'Capítulo IV — Comportamento e Uniforme no Templo',
-        items: [
-          '4.2 e 4.3 Entrar descalço e em silêncio total no templo, absorvendo as energias do plano astral.',
-          '4.4 Estar no templo pelo menos 15 minutos antes da reunião em silêncio para harmonização.',
-          '4.5 e 4.6 Saber ouvir, respeitar opiniões, agir com humildade (nunca dizendo que esta casa é melhor que outra) e não conversar alto nem brincar dentro do templo.',
-          '4.7 Uniforme Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá e pano da costa. Homens: bata e calça branca, toalha branca e filá branco.'
-        ]
-      },
-      {
-        cap: 'Capítulo V — Horários e Linhas de Trabalho',
-        items: [
-          '5.1 Giras às sextas-feiras (exceto a primeira sexta de cada mês), das 19h30 às 22h00.',
-          '5.1 §1º Chegar com 1 hora de antecedência (18h30) para troca de roupa e firmezas.',
-          '5.2 Festas principais ocorrem aos sábados, entre 16h00 e 18h00.'
-        ]
-      },
-      {
-        cap: 'Capítulo VI — Do Decoro',
-        items: [
-          '6.1 a 6.3 Manter decoro, boa conduta, bom senso e coerência entre o que se diz e o que se pratica.',
-          '6.4 É expressamente proibido o uso de bebidas alcoólicas ou drogas nos dias de reunião.'
-        ]
-      },
-      {
-        cap: 'Capítulo VII — Deveres e Regras dos Médiuns',
-        items: [
-          '7.4 Frequência mínima obrigatória de 2 a 3 reuniões por mês.',
-          '7.7 e 7.8 Saudar os irmãos com "Mukuiu" e pedir bênção aos zeladores ao chegar e sair.',
-          '7.18 Mensalidade obrigatória de todos os médiuns para manutenção, limpeza e conservação do templo.',
-          '7.21 e 7.22 Uso obrigatório de guias consagradas e respeito rigoroso às normas de atendimento.'
-        ]
-      },
-      {
-        cap: 'Capítulo VIII — Frequência, Faltas e Disposições Finais',
-        items: [
-          '8.1 Mais de 4 faltas consecutivas exigem consulta com Pai Girassol para programa de reajuste.',
-          '8.2 04 faltas seguidas sem autorização determinam o desligamento definitivo da corrente.'
+          'Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá e pano da costa.',
+          'Homens: bata e calça branca, toalha branca e filá branco.'
         ]
       }
     ];
 
-    // =========================================================================
-    // AVATAR DA MÃE TATIZINHA (FOTO PERSONALIZÁVEL + RECORTE NÍTIDO)
-    // =========================================================================
-    const TATIZINHA_DEFAULT_PHOTO = './mae-tatizinha.jpg';
-    let tatizinhaAvatarDataUrl = TATIZINHA_DEFAULT_PHOTO;
-    let cropSourceImage = null;
-
-    function getTatizinhaAvatarHTML(sizeClasses = 'w-full h-full') {
-      if (tatizinhaAvatarDataUrl) {
-        return `<img src="${tatizinhaAvatarDataUrl}" alt="Mãe Tatizinha" onerror="this.onerror=null; tatizinhaAvatarDataUrl=null; renderApp();" class="${sizeClasses} object-cover object-top" />`;
+    let chatMessages = [
+      {
+        sender: 'tatizinha',
+        quote: '',
+        text: 'Olá! Como posso ajudar você hoje com dúvidas sobre o portal, atendimento de segunda ou regimento?'
       }
-      return `
-        <svg viewBox="0 0 120 120" class="${sizeClasses}" aria-label="Avatar Mãe Tatizinha">
-          <defs>
-            <linearGradient id="tatiBg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#004777" />
-              <stop offset="100%" stop-color="#002b47" />
-            </linearGradient>
-          </defs>
-          <rect width="120" height="120" fill="url(#tatiBg)" />
-          <path d="M22 52 C24 20, 96 20, 98 52 C92 44, 28 44, 22 52 Z" fill="#FFFFFF" />
-          <path d="M32 34 C48 26, 72 26, 88 34" stroke="#E2E8F0" stroke-width="3" fill="none" stroke-linecap="round" />
-          <circle cx="60" cy="60" r="24" fill="#8D5524" />
-          <circle cx="51" cy="57" r="2.5" fill="#1E293B" />
-          <circle cx="69" cy="57" r="2.5" fill="#1E293B" />
-          <path d="M49 69 Q60 77 71 69" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" />
-          <path d="M18 120 C22 92, 98 92, 102 120 Z" fill="#FFFFFF" />
-          <path d="M40 94 Q60 112 80 94" stroke="#0066B3" stroke-width="4" fill="none" />
-          <path d="M44 98 Q60 116 76 98" stroke="#FACC15" stroke-width="3" fill="none" />
-        </svg>
-      `;
+    ];
+
+    let tatizinhaCustomPhoto = null;
+    try {
+      tatizinhaCustomPhoto = localStorage.getItem('abassa_tatizinha_photo');
+    } catch (e) {}
+
+    function getTatizinhaAvatarHTML(cls = 'w-full h-full') {
+      if (tatizinhaCustomPhoto) {
+        return `<img src="${tatizinhaCustomPhoto}" alt="Mãe Tatizinha" class="${cls} object-cover" />`;
+      }
+      return `<div class="${cls} bg-brand-navy text-white flex items-center justify-center font-bold text-sm">MT</div>`;
     }
 
     function triggerTatizinhaPhotoUpload() {
@@ -545,84 +551,28 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function (e) {
-        const img = new Image();
-        img.onload = function () {
-          cropSourceImage = img;
-          openCropModal();
-        };
-        img.src = e.target.result;
+        tatizinhaCustomPhoto = e.target.result;
+        try {
+          localStorage.setItem('abassa_tatizinha_photo', tatizinhaCustomPhoto);
+        } catch (err) {}
+        const floating = document.getElementById('floatingAvatarWrapper');
+        if (floating) floating.innerHTML = getTatizinhaAvatarHTML('w-full h-full');
+        renderApp();
+        showToast('Foto da assistente atualizada!');
       };
       reader.readAsDataURL(file);
     }
 
-    function openCropModal() {
-      const modal = document.getElementById('cropModal');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      updateCropPreview();
-    }
-
-    function closeCropModal() {
-      const modal = document.getElementById('cropModal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function updateCropPreview() {
-      const canvas = document.getElementById('cropPreviewCanvas');
-      if (!canvas || !cropSourceImage) return;
-      const ctx = canvas.getContext('2d');
-      const zoom = parseInt(document.getElementById('cropZoom').value, 10) / 100;
-      const offsetY = parseInt(document.getElementById('cropOffsetY').value, 10);
-      const offsetX = parseInt(document.getElementById('cropOffsetX').value, 10);
-
-      document.getElementById('zoomValLabel').textContent = Math.round(zoom * 100) + '%';
-      document.getElementById('offsetYLabel').textContent = offsetY + '%';
-      document.getElementById('offsetXLabel').textContent = offsetX + '%';
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const baseScale = Math.max(canvas.width / cropSourceImage.width, canvas.height / cropSourceImage.height);
-      const drawW = cropSourceImage.width * baseScale * zoom;
-      const drawH = cropSourceImage.height * baseScale * zoom;
-      const dx = (canvas.width - drawW) / 2 + (offsetX / 100) * canvas.width;
-      const dy = (canvas.height - drawH) / 2 + (offsetY / 100) * canvas.height;
-      ctx.drawImage(cropSourceImage, dx, dy, drawW, drawH);
-    }
-
-    function saveCroppedAvatar() {
-      const canvas = document.getElementById('cropPreviewCanvas');
-      if (!canvas) return;
-      tatizinhaAvatarDataUrl = canvas.toDataURL('image/jpeg', 0.92);
-      closeCropModal();
-      const floating = document.getElementById('floatingAvatarWrapper');
-      if (floating) floating.innerHTML = getTatizinhaAvatarHTML('w-full h-full');
-      renderApp();
-      showToast('Foto da Mãe Tatizinha atualizada!');
-    }
-
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      if (!box) return;
-      box.textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
-    }
-
     function navigateTo(tab) {
       currentTab = tab;
-      const mobileSelect = document.getElementById('mobileNavSelect');
-      if (mobileSelect && mobileSelect.value !== tab) {
-        mobileSelect.value = tab;
-      }
       document.querySelectorAll('.nav-pill').forEach(btn => {
         const isActive = btn.dataset.nav === tab;
         btn.className = isActive
           ? 'nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition bg-white text-brand-navy font-semibold'
           : 'nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10';
       });
+      const mobileSel = document.getElementById('mobileNavSelect');
+      if (mobileSel && mobileSel.value !== tab) mobileSel.value = tab;
       renderApp();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -752,98 +702,85 @@
       e.preventDefault();
       const input = document.getElementById('codigoPortariaInput');
       if (!input) return;
-      const valor = input.value.trim();
-      if (!valor) return;
-
-      const s = senhasEmitidas.find(item =>
-        String(item.codigo).toLowerCase() === valor.toLowerCase() ||
-        String(item.numero) === valor.replace('#', '')
-      );
-
-      if (!s) {
-        resultadoValidacao = {
-          tipo: 'invalida',
-          titulo: 'SENHA INVÁLIDA / OUTRA DATA',
-          detalhe: 'Este código não consta na lista de hoje. Oriente a pessoa na recepção.'
-        };
-      } else if (s.status === 'presente') {
-        resultadoValidacao = {
-          tipo: 'usada',
-          titulo: 'ATENÇÃO: JÁ UTILIZADA',
-          detalhe: `Senha #${String(s.numero).padStart(2, '0')} (${s.nome}) já deu entrada hoje.`
-        };
-      } else {
-        await validarSenhaPortaria(s.numero);
-        resultadoValidacao = {
-          tipo: 'ok',
-          titulo: 'ENTRADA LIBERADA ✓',
-          detalhe: `Senha #${String(s.numero).padStart(2, '0')} — ${s.nome} marcada como presente!`
-        };
-      }
-      input.value = '';
-      renderApp();
-    }
-
-    async function validarSenhaPortaria(numero) {
-      const s = senhasEmitidas.find(item => item.numero === numero);
-      if (!s) return;
-      s.status = 'presente';
-
-      if (supabaseClient && s.id) {
-        try {
-          await supabaseClient
-            .from('senhas_atendimento')
-            .update({ status: 'presente' })
-            .eq('id', s.id);
-        } catch (err) {
-          console.warn(err);
-        }
-      }
-      showToast(`Senha #${numero} validada como presente!`);
-      renderApp();
-    }
-
-    function registrarOcorrenciaIntolerancia(e) {
-      e.preventDefault();
-      const relato = document.getElementById('relatoIntolerancia').value.trim();
-      const localOcorrido = document.getElementById('localIntolerancia').value.trim();
-      const tipoOcorrencia = document.getElementById('tipoIntolerancia').value;
-      if (!relato) {
-        showToast('Descreva brevemente o ocorrido antes de registrar.');
+      const codigo = input.value.trim().toUpperCase();
+      if (!codigo) {
+        showToast('Digite ou cole o código do QR Code.');
         return;
       }
-      registroIntoleranciaSalvo = {
-        data: new Date().toLocaleString('pt-BR'),
-        local: localOcorrido || 'Não informado',
-        tipo: tipoOcorrencia || 'Intolerância / Racismo Religioso',
-        relato,
-        checklist: { ...checklistIntolerancia }
-      };
-      showToast('Registro de ocorrência salvo no rascunho local.');
+
+      const encontrada = senhasEmitidas.find(
+        s => String(s.codigo || '').toUpperCase() === codigo || String(s.numero) === codigo
+      );
+
+      if (encontrada) {
+        encontrada.status = 'presente';
+        resultadoValidacao = { ok: true, msg: `Presença confirmada: Senha #${String(encontrada.numero).padStart(2, '0')} — ${encontrada.nome}` };
+        if (supabaseClient && encontrada.id) {
+          try {
+            await supabaseClient
+              .from('senhas_atendimento')
+              .update({ status: 'presente' })
+              .eq('id', encontrada.id);
+          } catch (err) {}
+        }
+        showToast('Presença confirmada na portaria!');
+      } else {
+        resultadoValidacao = { ok: false, msg: 'Senha não encontrada para a data de hoje.' };
+        showToast('Código não localizado.');
+      }
       renderApp();
     }
 
     function toggleChecklistIntolerancia(chave) {
-      checklistIntolerancia[chave] = !checklistIntolerancia[chave];
+      if (chave in checklistIntolerancia) {
+        checklistIntolerancia[chave] = !checklistIntolerancia[chave];
+      }
+    }
+
+    function registrarOcorrenciaIntolerancia(e) {
+      e.preventDefault();
+      const tipo = document.getElementById('tipoIntolerancia').value;
+      const local = document.getElementById('localIntolerancia').value.trim() || 'Não informado';
+      const autor = document.getElementById('autorIntolerancia').value.trim() || 'Não informado';
+      const provas = document.getElementById('provasIntolerancia').value.trim() || 'Nenhuma informada';
+      const relato = document.getElementById('relatoIntolerancia').value.trim();
+
+      if (!relato) {
+        showToast('Descreva o ocorrido antes de salvar.');
+        return;
+      }
+
+      registroIntoleranciaSalvo = {
+        data: new Date().toLocaleString('pt-BR'),
+        tipo,
+        local,
+        autor,
+        provas,
+        relato
+      };
+      showToast('Registro salvo localmente!');
       renderApp();
     }
 
     function copiarResumoOcorrencia() {
       if (!registroIntoleranciaSalvo) return;
+      const r = registroIntoleranciaSalvo;
       const texto = [
-        'REGISTRO DE OCORRÊNCIA — ASSOCIAÇÃO ABASSA DE OGUNTÉ',
-        `Data: ${registroIntoleranciaSalvo.data}`,
-        `Tipo: ${registroIntoleranciaSalvo.tipo}`,
-        `Local: ${registroIntoleranciaSalvo.local}`,
-        `Relato: ${registroIntoleranciaSalvo.relato}`
+        'REGISTRO DE OCORRÊNCIA — ASSOCIAÇÃO ABASSÁ DE OGUNTÉ',
+        `Data: ${r.data}`,
+        `Tipo: ${r.tipo}`,
+        `Local: ${r.local}`,
+        `Identificação do autor: ${r.autor}`,
+        `Provas reunidas: ${r.provas}`,
+        `Relato: ${r.relato}`
       ].join('\n');
 
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(texto)
-          .then(() => showToast('Resumo copiado para levar à delegacia ou diretoria!'))
-          .catch(() => showToast('Selecione o texto do registro para copiar.'));
+          .then(() => showToast('Resumo copiado para a área de transferência!'))
+          .catch(() => showToast('Não foi possível copiar automaticamente.'));
       } else {
-        showToast('Selecione o texto do registro para copiar.');
+        showToast('Copie o texto manualmente na tela.');
       }
     }
 
@@ -851,151 +788,424 @@
       e.preventDefault();
       const input = document.getElementById('tatizinhaInput');
       if (!input) return;
-      const text = input.value.trim();
-      if (!text) return;
-      chatMessages.push({ sender: 'user', text });
-      const low = text.toLowerCase();
-      let reply = 'Consultei o nosso Regimento Interno: mantenha a disciplina, o respeito à hierarquia e chegue sempre com antecedência para a harmonização.';
-      if (low.includes('senha') || low.includes('segunda') || low.includes('atendimento')) {
-        reply = 'As senhas do Atendimento de Segunda são geradas aqui mesmo na aba "Atendimento de Segunda"! Basta preencher os dados e mostrar o QR Code na portaria.';
-      } else if (low.includes('horário') || low.includes('horario') || low.includes('gira') || low.includes('sexta')) {
-        reply = 'Nossas giras acontecem às sextas-feiras (exceto a primeira do mês), das 19h30 às 22h00, com chegada obrigatória às 18h30 para troca de roupa e firmezas.';
-      } else if (low.includes('roupa') || low.includes('uniforme') || low.includes('branco')) {
-        reply = 'Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá e pano da costa. Homens: bata e calça branca, toalha branca e filá branco.';
-      } else if (low.includes('mensalidade') || low.includes('pix')) {
-        reply = 'A mensalidade é fundamental para manter a casa aberta (velas, água, luz e limpeza). Você pode ver e justificar na aba "Mensalidade".';
-      }
-      chatMessages.push({ sender: 'tatizinha', quote: getRandomTatizinhaQuote(), text: reply });
+      const msg = input.value.trim();
+      if (!msg) return;
+
+      chatMessages.push({ sender: 'user', text: msg });
       input.value = '';
+
+      const q = msg.toLowerCase();
+      let resposta = 'Entendi sua dúvida! Você pode conferir todas as regras oficiais nas abas Calendário, Regimento, Pontos, Mensalidade ou Atendimento de Segunda.';
+
+      if (q.includes('senha') || q.includes('segunda') || q.includes('atendimento')) {
+        resposta = 'Para o Atendimento Fraterno de segunda-feira, abra a aba "Atendimento de Segunda", preencha seu nome e WhatsApp e guarde o QR Code da sua senha.';
+      } else if (q.includes('horário') || q.includes('horario') || q.includes('gira') || q.includes('chegar')) {
+        resposta = 'As giras ocorrem às sextas-feiras (exceto a primeira sexta de cada mês), das 19h30 às 22h00. A chegada dos médiuns é às 18h30 para troca de roupa e firmezas.';
+      } else if (q.includes('uniforme') || q.includes('roupa') || q.includes('vestimenta')) {
+        resposta = 'Mulheres: blusa branca, saia comprida branca com bombaixo, toalha branca, ojá e pano da costa. Homens: bata e calça branca, toalha branca e filá branco.';
+      } else if (q.includes('mensalidade') || q.includes('justificar') || q.includes('pagar')) {
+        resposta = 'Você pode consultar sua situação e registrar uma justificativa para a Mãe Sandra na aba "Mensalidade".';
+      } else if (q.includes('cadastro') || q.includes('ficha') || q.includes('médium') || q.includes('medium')) {
+        resposta = 'Para enviar sua ficha cadastral oficial, acesse a aba "Cadastro", preencha seus dados e aguarde a aprovação da diretoria.';
+      } else if (q.includes('intolerância') || q.includes('intolerancia') || q.includes('denúncia') || q.includes('denuncia') || q.includes('polícia')) {
+        resposta = 'Em risco imediato, ligue 190. Não reaja nem entre em atrito; afaste-se para um local seguro e consulte a aba "Proteção Legal" para ver os números (190, 100 e 181) e o registro rápido.';
+      }
+
+      chatMessages.push({ sender: 'tatizinha', quote: '', text: resposta });
       renderApp();
     }
 
     function renderInicioView() {
-      const restantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
+      const vagasRestantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
       return `
-        <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-md space-y-3">
-          <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">Associação Abassa de Ogunté - 7 Raios</span>
-          <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal Oficial da Nossa Casa</h2>
-          <p class="text-xs text-sky-100 leading-relaxed">Aqui você encontra o Atendimento de Segunda, calendário de giras, pontos cantados, mensalidade e o Regimento Interno.</p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <button type="button" onclick="navigateTo('senhas')" class="py-2.5 px-3 rounded-2xl bg-white text-brand-navy font-bold text-xs hover:bg-sky-50 transition">🎟️ Atend. Seg (${restantes})</button>
-            <button type="button" onclick="navigateTo('calendario')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📅 Calendário</button>
-            <button type="button" onclick="navigateTo('pontos')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">🥁 Pontos</button>
-            <button type="button" onclick="navigateTo('regimento')" class="py-2.5 px-3 rounded-2xl bg-white/15 hover:bg-white/25 font-semibold text-xs transition">📖 Regimento</button>
+        <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-sm space-y-3">
+          <div class="space-y-1">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-[11px] font-semibold">Mukuiu a todos!</span>
+            <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal da Associação Abassá de Ogunté</h2>
+            <p class="text-xs text-sky-100 leading-relaxed">Um espaço organizado para cuidar da corrente, do atendimento fraterno, dos pontos, do regimento e da transparência da casa.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button type="button" onclick="navigateTo('senhas')" class="px-4 py-2 rounded-2xl bg-white text-brand-navy text-xs font-bold hover:bg-sky-50 transition">
+              Emitir Senha (${vagasRestantes} restantes)
+            </button>
+            <button type="button" onclick="navigateTo('cadastro')" class="px-4 py-2 rounded-2xl bg-white/15 border border-white/25 text-white text-xs font-semibold hover:bg-white/25 transition">
+              Ficha de Médium
+            </button>
           </div>
         </section>
 
-        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
-          <h3 class="text-sm font-bold text-slate-900">Próximos Trabalhos</h3>
-          <div class="space-y-2.5">
-            ${EVENTS_DATA.slice(0, 2).map(ev => `
-              <button type="button" onclick="openEventModal(${ev.id})" class="w-full text-left p-3.5 rounded-2xl bg-brand-iceLight hover:bg-brand-ice border border-slate-200/70 transition flex items-center justify-between gap-3">
-                <div>
-                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${ev.badgeColor}">${ev.type}</span>
-                  <p class="text-xs font-bold text-slate-900 mt-1">${ev.title}</p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">${ev.date}</p>
-                </div>
-                <span class="text-brand-navy font-bold text-sm">›</span>
-              </button>
-            `).join('')}
-          </div>
+        <section class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+          <button type="button" onclick="navigateTo('calendario')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">📅</span>
+            <p class="font-bold text-slate-900">Calendário</p>
+            <p class="text-[11px] text-slate-500">Giras, festas e horários</p>
+          </button>
+          <button type="button" onclick="navigateTo('pontos')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">🥁</span>
+            <p class="font-bold text-slate-900">Pontos</p>
+            <p class="text-[11px] text-slate-500">Letras e toques</p>
+          </button>
+          <button type="button" onclick="navigateTo('mensalidade')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">💛</span>
+            <p class="font-bold text-slate-900">Mensalidade</p>
+            <p class="text-[11px] text-slate-500">Status e justificativa</p>
+          </button>
+          <button type="button" onclick="navigateTo('contas')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">📊</span>
+            <p class="font-bold text-slate-900">Contas</p>
+            <p class="text-[11px] text-slate-500">Prestação transparente</p>
+          </button>
+          <button type="button" onclick="navigateTo('regimento')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">📖</span>
+            <p class="font-bold text-slate-900">Regimento</p>
+            <p class="text-[11px] text-slate-500">Regras e conduta</p>
+          </button>
+          <button type="button" onclick="navigateTo('intolerancia')" class="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-xs text-left hover:border-brand-navy/40 transition space-y-1">
+            <span class="text-lg">🛡️</span>
+            <p class="font-bold text-slate-900">Proteção Legal</p>
+            <p class="text-[11px] text-slate-500">Defesa e denúncias</p>
+          </button>
         </section>
       `;
     }
 
     function renderSenhasView() {
-      const restantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
-      const dataSeg = getProximaSegunda().split('-').reverse().join('/');
-      const qrUrl = senhaGeradaAtual
-        ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(senhaGeradaAtual.codigo)}`
+      const vagasRestantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
+      const qrImgUrl = senhaGeradaAtual
+        ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(senhaGeradaAtual.codigo)}`
         : '';
 
       return `
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
-          <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Atendimento de Segunda (${dataSeg})</span>
-              <h2 class="text-lg font-bold text-slate-900 mt-1">Retirar Senha com QR Code</h2>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Segundas-feiras</span>
+              <h2 class="text-lg font-bold text-slate-900 mt-1">Atendimento Fraterno — Senhas</h2>
+              <p class="text-xs text-slate-600 mt-0.5">Emita sua senha digital para a próxima segunda (${getProximaSegunda()}).</p>
             </div>
-            <div class="text-right shrink-0">
-              <span class="block text-2xl font-extrabold text-brand-navy">${restantes}</span>
-              <span class="text-[10px] text-slate-500 font-semibold">de ${LIMITE_SENHAS_SEGUNDA} restantes</span>
-            </div>
+            <span class="px-3 py-1.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold shrink-0">
+              ${vagasRestantes} / ${LIMITE_SENHAS_SEGUNDA} vagas
+            </span>
           </div>
 
           ${senhaGeradaAtual ? `
-            <div class="p-4 rounded-3xl bg-brand-iceLight border-2 border-brand-navy/20 text-center space-y-3">
-              <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Senha #${String(senhaGeradaAtual.numero).padStart(2, '0')} Gerada!</span>
-              <p class="text-sm font-bold text-slate-900">${senhaGeradaAtual.nome}</p>
-              <img src="${qrUrl}" alt="QR Code da Senha" class="w-40 h-40 mx-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-sm" />
-              <p class="text-[11px] font-mono text-slate-600 break-all">${senhaGeradaAtual.codigo}</p>
-              <p class="text-xs text-slate-600">Salve o QR Code ou tire um print desta tela e apresente na portaria na segunda-feira.</p>
-              <div class="flex flex-wrap justify-center gap-2 pt-1">
-                <button type="button" onclick="baixarQrCodeAtual()" class="px-4 py-2 rounded-xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold transition">⬇ Baixar QR Code</button>
-                <button type="button" onclick="senhaGeradaAtual = null; try{localStorage.removeItem('abassa_ultima_senha');}catch(e){} renderApp();" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold">Gerar outra senha</button>
+            <div class="p-4 rounded-2xl bg-brand-iceLight border border-brand-navy/20 text-center space-y-3">
+              <p class="text-xs font-semibold text-brand-navy uppercase tracking-wide">Sua Senha Emitida</p>
+              <p class="text-3xl font-extrabold text-brand-navy">#${String(senhaGeradaAtual.numero).padStart(2, '0')}</p>
+              <p class="text-xs font-bold text-slate-800">${senhaGeradaAtual.nome}</p>
+              <div class="flex justify-center">
+                <img src="${qrImgUrl}" alt="QR Code da Senha" class="w-40 h-40 rounded-xl border border-slate-200 bg-white p-1.5" />
+              </div>
+              <p class="text-[11px] text-slate-500 font-mono">${senhaGeradaAtual.codigo}</p>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" onclick="baixarQrCodeAtual()" class="px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-semibold">Baixar QR Code</button>
+                <button type="button" onclick="senhaGeradaAtual=null; renderApp();" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-semibold">Emitir outra</button>
               </div>
             </div>
           ` : `
             <form onsubmit="gerarNovaSenha(event)" class="space-y-3 text-xs">
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Nome Completo *</label>
-                <input id="senhaNome" type="text" required placeholder="Ex.: Maria da Silva" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
+                <input id="senhaNome" type="text" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-semibold text-slate-700 mb-1">Data de Nascimento</label>
-                  <input id="senhaNascimento" type="date" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
+                  <input id="senhaNascimento" type="date" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
                 </div>
                 <div>
                   <label class="block font-semibold text-slate-700 mb-1">WhatsApp *</label>
-                  <input id="senhaWhatsapp" type="tel" required placeholder="(11) 99999-9999" class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
+                  <input id="senhaWhatsapp" type="tel" required placeholder="(11) 99999-9999" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
                 </div>
               </div>
               <div>
                 <label class="block font-semibold text-slate-700 mb-1">Observação (opcional)</label>
-                <input id="senhaObs" type="text" placeholder="Ex.: Primeira vez, retorno..." class="w-full px-3.5 py-2.5 rounded-2xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
+                <input id="senhaObs" type="text" placeholder="Ex.: Atendimento fraterno" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
               </div>
-              <button type="submit" class="w-full py-3 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-bold text-sm transition">Gerar Minha Senha</button>
+              <button type="submit" class="w-full py-3 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-bold text-sm transition">Gerar Senha Digital</button>
             </form>
           `}
         </section>
 
         ${isAdminMode ? `
-          <section class="bg-white rounded-3xl p-5 border border-amber-300 shadow-xs space-y-4">
-            <div>
-              <h3 class="text-sm font-bold text-amber-900">Validador de Portaria (Liderança)</h3>
-              <p class="text-[11px] text-slate-600">Digite o número ou cole o código do QR Code para conferir se a senha é válida para hoje.</p>
-            </div>
-
+          <section class="bg-white rounded-3xl p-5 border border-amber-300 shadow-xs space-y-3 text-xs">
+            <h3 class="text-sm font-bold text-amber-900">Portaria — Validar QR Code</h3>
             <form onsubmit="verificarCodigoPortaria(event)" class="flex gap-2">
-              <input id="codigoPortariaInput" type="text" placeholder="Ex.: 1 ou código do QR..." class="flex-1 px-3.5 py-2.5 rounded-2xl border border-slate-300 text-xs focus:border-brand-navy focus:outline-none" />
-              <button type="submit" class="px-4 py-2.5 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white text-xs font-bold shrink-0">Conferir</button>
+              <input id="codigoPortariaInput" type="text" placeholder="Código ou nº da senha..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 focus:border-brand-navy focus:outline-none" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-navy text-white font-semibold">Validar</button>
             </form>
-
             ${resultadoValidacao ? `
-              <div class="p-3.5 rounded-2xl text-xs border ${
-                resultadoValidacao.tipo === 'ok'
-                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                  : resultadoValidacao.tipo === 'usada'
-                  ? 'bg-amber-50 border-amber-300 text-amber-900'
-                  : 'bg-rose-50 border-rose-300 text-rose-900'
-              }">
-                <p class="font-extrabold">${resultadoValidacao.titulo}</p>
-                <p class="mt-0.5">${resultadoValidacao.detalhe}</p>
+              <div class="p-3 rounded-xl border ${resultadoValidacao.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} font-semibold">
+                ${resultadoValidacao.msg}
               </div>
             ` : ''}
-
-            <div class="border-t border-slate-200 pt-3 space-y-2">
-              <h4 class="text-xs font-bold text-slate-700">Lista de Senhas Emitidas (${senhasEmitidas.length})</h4>
+            <div class="pt-2 space-y-1.5">
+              <p class="font-bold text-slate-700">Senhas Emitidas (${senhasEmitidas.length})</p>
               ${senhasEmitidas.map(s => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                  <span><strong>#${String(s.numero).padStart(2, '0')}</strong> — ${s.nome}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'presente' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-brand-navy'}">${s.status}</span>
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        ` : ''}
+      `;
+    }
+
+    async function enviarCadastroMedium(e) {
+      e.preventDefault();
+      const form = e.target;
+      const dados = {
+        nome_completo: form.nome_completo.value.trim(),
+        data_nascimento: form.data_nascimento.value,
+        estado_civil: form.estado_civil.value.trim(),
+        rg: form.rg.value.trim(),
+        cpf: form.cpf.value.trim(),
+        profissao: form.profissao.value.trim(),
+        endereco: form.endereco.value.trim(),
+        bairro: form.bairro.value.trim(),
+        cep: form.cep.value.trim(),
+        cidade: form.cidade.value.trim() || 'São Paulo',
+        uf: form.uf.value.trim() || 'SP',
+        telefone_fixo: form.telefone_fixo.value.trim(),
+        celular_whatsapp: form.celular_whatsapp.value.trim(),
+        emergencia_nome: form.emergencia_nome.value.trim(),
+        emergencia_telefone: form.emergencia_telefone.value.trim(),
+        tem_convenio_medico: form.tem_convenio_medico.checked,
+        convenio_nome: form.convenio_nome.value.trim(),
+        convenio_telefone: form.convenio_telefone.value.trim(),
+        convenio_carteirinha: form.convenio_carteirinha.value.trim(),
+        tem_deficiencia: form.tem_deficiencia.checked,
+        deficiencia_qual: form.deficiencia_qual.value.trim(),
+        tem_doenca_grave: form.tem_doenca_grave.checked,
+        doenca_grave_qual: form.doenca_grave_qual.value.trim(),
+        toma_medicamento: form.toma_medicamento.checked,
+        medicamento_qual: form.medicamento_qual.value.trim(),
+        hospital_preferencia: form.hospital_preferencia.value.trim(),
+        eh_menor_idade: form.eh_menor_idade.checked,
+        nome_responsavel: form.nome_responsavel.value.trim(),
+        status_aprovacao: 'pendente_aprovacao',
+        aceite_regimento_em: form.aceite_regimento.checked ? new Date().toISOString() : null
+      };
+
+      if (!dados.nome_completo || !dados.data_nascimento || !dados.celular_whatsapp || !dados.emergencia_nome || !dados.emergencia_telefone) {
+        showToast('Preencha todos os campos obrigatórios (*).');
+        return;
+      }
+
+      if (supabaseClient) {
+        try {
+          const { error } = await supabaseClient
+            .from('cadastro_mediuns')
+            .insert([dados]);
+          if (error) {
+            console.warn('Erro ao salvar no Supabase (salvando localmente):', error);
+            showToast('Salvo localmente (confira se a tabela já foi criada no Supabase).');
+          } else {
+            showToast('Ficha enviada para aprovação da diretoria!');
+          }
+        } catch (err) {
+          showToast('Salvo localmente.');
+        }
+      } else {
+        showToast('Ficha salva localmente!');
+      }
+
+      cadastrosPendentes.push({ ...dados, id_local: Date.now() });
+      try {
+        localStorage.setItem('abassa_cadastros_mediuns', JSON.stringify(cadastrosPendentes));
+      } catch (err) {}
+      userProfile.nome = dados.nome_completo;
+      userProfile.status = 'Aguardando aprovação';
+      try {
+        localStorage.setItem('abassa_user_profile', JSON.stringify(userProfile));
+      } catch (err) {}
+      updateProfileUI();
+      cadastroEnviadoSucesso = true;
+      renderApp();
+    }
+
+    function aprovarCadastroLocal(idLocal) {
+      const item = cadastrosPendentes.find(c => c.id_local === idLocal);
+      if (item) {
+        item.status_aprovacao = 'aprovado';
+        try {
+          localStorage.setItem('abassa_cadastros_mediuns', JSON.stringify(cadastrosPendentes));
+        } catch (err) {}
+        showToast(`Cadastro de ${item.nome_completo} aprovado!`);
+        renderApp();
+      }
+    }
+
+    function renderCadastroView() {
+      return `
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-brand-ice text-brand-navy text-[11px] font-bold">Primeiro Acesso</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-1">Ficha Cadastral de Médium</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Baseada na ficha oficial da Associação Abassá de Ogunté — Instituto 7 Raios. Após o envio, a diretoria confere e libera seu acesso.</p>
+          </div>
+
+          ${cadastroEnviadoSucesso ? `
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+              <p class="text-sm font-bold text-emerald-900">Ficha enviada com sucesso! ✓</p>
+              <p class="text-xs text-emerald-800">Seu cadastro está como <strong>pendente de aprovação</strong>. Assim que a Mãe Sandra ou a diretoria confirmar, seu acesso ficará ativo.</p>
+              <button type="button" onclick="cadastroEnviadoSucesso=false; renderApp();" class="mt-2 px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-semibold">Enviar outra ficha</button>
+            </div>
+          ` : `
+            <form onsubmit="enviarCadastroMedium(event)" class="space-y-4 text-xs">
+              <!-- Bloco 1: Dados Cadastrais -->
+              <div class="p-4 rounded-2xl bg-brand-iceLight border border-slate-200/80 space-y-3">
+                <h3 class="font-bold text-brand-navy uppercase tracking-wide text-[11px]">1. Dados Cadastrais</h3>
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Nome Completo *</label>
+                  <input name="nome_completo" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Data de Nascimento *</label>
+                    <input name="data_nascimento" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Estado Civil</label>
+                    <input name="estado_civil" type="text" placeholder="Ex.: Solteiro(a), Casado(a)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">RG</label>
+                    <input name="rg" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">CPF</label>
+                    <input name="cpf" type="text" placeholder="000.000.000-00" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Profissão</label>
+                    <input name="profissao" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 mb-1">Endereço (Rua e Nº)</label>
+                    <input name="endereco" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Bairro</label>
+                    <input name="bairro" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">CEP</label>
+                    <input name="cep" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div class="col-span-1 sm:col-span-2">
+                    <label class="block font-semibold text-slate-700 mb-1">Cidade</label>
+                    <input name="cidade" type="text" value="São Paulo" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">UF</label>
+                    <input name="uf" type="text" maxlength="2" value="SP" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Telefone Fixo</label>
+                    <input name="telefone_fixo" type="tel" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Celular / WhatsApp *</label>
+                    <input name="celular_whatsapp" type="tel" required placeholder="(11) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Em caso de emergência avisar *</label>
+                    <input name="emergencia_nome" type="text" required placeholder="Nome do contato" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                  <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Telefone de Emergência *</label>
+                    <input name="emergencia_telefone" type="tel" required placeholder="(11) 99999-9999" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloco 2: Informações Gerais e Saúde -->
+              <div class="p-4 rounded-2xl bg-brand-iceLight border border-slate-200/80 space-y-3">
+                <h3 class="font-bold text-brand-navy uppercase tracking-wide text-[11px]">2. Informações Gerais e Saúde</h3>
+                <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <input name="tem_convenio_medico" type="checkbox" class="rounded accent-brand-navy" />
+                  <span>Tem convênio médico?</span>
+                </label>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input name="convenio_nome" type="text" placeholder="Qual convênio?" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                  <input name="convenio_telefone" type="text" placeholder="Telefone" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                  <input name="convenio_carteirinha" type="text" placeholder="Nº Carteirinha" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                  <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                    <input name="tem_deficiencia" type="checkbox" class="rounded accent-brand-navy" />
+                    <span>Tem algum tipo de deficiência?</span>
+                  </label>
+                  <input name="deficiencia_qual" type="text" placeholder="Se sim, qual?" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                  <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                    <input name="tem_doenca_grave" type="checkbox" class="rounded accent-brand-navy" />
+                    <span>Tem alguma doença grave?</span>
+                  </label>
+                  <input name="doenca_grave_qual" type="text" placeholder="Se sim, qual?" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                  <label class="flex items-center gap-2 text-slate-700 cursor-pointer">
+                    <input name="toma_medicamento" type="checkbox" class="rounded accent-brand-navy" />
+                    <span>Toma algum medicamento?</span>
+                  </label>
+                  <input name="medicamento_qual" type="text" placeholder="Se sim, qual?" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                </div>
+
+                <div>
+                  <label class="block font-semibold text-slate-700 mb-1">Em caso de emergência, qual hospital podemos levar?</label>
+                  <input name="hospital_preferencia" type="text" placeholder="Ex.: Hospital Saboya" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:border-brand-navy focus:outline-none" />
+                </div>
+              </div>
+
+              <!-- Bloco 3: Responsável e Aceite -->
+              <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
+                <label class="flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
+                  <input name="eh_menor_idade" type="checkbox" class="rounded accent-brand-navy" />
+                  <span>Sou menor de 18 anos (informar responsável)</span>
+                </label>
+                <input name="nome_responsavel" type="text" placeholder="Nome completo do responsável legal" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+                <label class="flex items-center gap-2 text-slate-700 pt-1 cursor-pointer">
+                  <input name="aceite_regimento" type="checkbox" required class="rounded accent-brand-navy" />
+                  <span>Declaro que li e concordo com o Regimento Interno da Associação. *</span>
+                </label>
+              </div>
+
+              <button type="submit" class="w-full py-3 rounded-2xl bg-brand-navy hover:bg-brand-navyDark text-white font-bold text-sm transition">Enviar Ficha para Aprovação</button>
+            </form>
+          `}
+        </section>
+
+        ${isAdminMode && cadastrosPendentes.length ? `
+          <section class="bg-white rounded-3xl p-5 border border-amber-300 shadow-xs space-y-3">
+            <h3 class="text-sm font-bold text-amber-900">Cadastros Recebidos (${cadastrosPendentes.length})</h3>
+            <div class="space-y-2">
+              ${cadastrosPendentes.map(c => `
                 <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
                   <div>
-                    <span class="font-bold text-brand-navy">#${String(s.numero).padStart(2, '0')} — ${s.nome}</span>
-                    <span class="block text-[11px] text-slate-500">${s.whatsapp} ${s.observacao ? '• ' + s.observacao : ''}</span>
+                    <p class="font-bold text-slate-900">${c.nome_completo}</p>
+                    <p class="text-[11px] text-slate-500">${c.celular_whatsapp} • Emergência: ${c.emergencia_nome} (${c.emergencia_telefone})</p>
                   </div>
-                  ${s.status === 'presente'
-                    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Presente ✓</span>`
-                    : `<button type="button" onclick="validarSenhaPortaria(${s.numero})" class="px-3 py-1.5 rounded-xl bg-brand-navy text-white font-semibold text-[11px] hover:bg-brand-navyDark">Validar</button>`
+                  ${c.status_aprovacao === 'aprovado'
+                    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">Aprovado ✓</span>`
+                    : `<button type="button" onclick="aprovarCadastroLocal(${c.id_local})" class="px-3 py-1.5 rounded-xl bg-brand-navy text-white font-semibold text-[11px]">Aprovar</button>`
                   }
                 </div>
               `).join('')}
@@ -1270,6 +1480,7 @@
       const views = {
         inicio: renderInicioView,
         senhas: renderSenhasView,
+        cadastro: renderCadastroView,
         calendario: renderCalendarioView,
         pontos: renderPontosView,
         mensalidade: renderMensalidadeView,
@@ -1284,6 +1495,7 @@
     window.onload = function () {
       const floating = document.getElementById('floatingAvatarWrapper');
       if (floating) floating.innerHTML = getTatizinhaAvatarHTML('w-full h-full');
+      updateProfileUI();
       renderApp();
       carregarSenhasDoBanco();
     };
