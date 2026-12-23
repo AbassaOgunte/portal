@@ -132,6 +132,7 @@
         <button data-nav="contas" onclick="navigateTo('contas')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Contas</button>
         <button data-nav="regimento" onclick="navigateTo('regimento')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Regimento</button>
         <button data-nav="intolerancia" onclick="navigateTo('intolerancia')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Proteção Legal</button>
+        <button data-nav="equipe" onclick="navigateTo('equipe')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-sky-100 hover:bg-white/10">Equipe</button>
         <button data-nav="assistente" onclick="navigateTo('assistente')" class="nav-pill px-2.5 py-2 rounded-xl whitespace-nowrap transition text-amber-200 hover:bg-white/10 flex items-center gap-1">
           <span>✦</span>
         </button>
@@ -241,7 +242,7 @@
       </div>
 
       <!-- Tela 1: tipo de acesso -->
-      <div id="passoTipo">
+      <div id="passoTipo" class="space-y-3">
         <span class="block text-sm font-bold text-slate-800 mb-2">Qual é o seu tipo de acesso?</span>
         <div id="listaQuemSou" class="space-y-2">
           <button type="button" data-quem="assistencia" onclick="escolherQuemSou('assistencia')" class="quem-sou-btn w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 font-semibold flex items-center justify-between hover:bg-brand-iceLight transition">
@@ -252,16 +253,10 @@
             <span><span class="block text-sm">Médium da casa</span><span class="block text-[11px] font-normal text-slate-500">Precisa de aprovação</span></span>
             <span>›</span>
           </button>
-          <button type="button" data-quem="lider" onclick="escolherQuemSou('lider')" class="quem-sou-btn w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 font-semibold flex items-center justify-between hover:bg-brand-iceLight transition">
-            <span><span class="block text-sm">Líder</span><span class="block text-[11px] font-normal text-slate-500">Precisa de aprovação</span></span>
-            <span>›</span>
-          </button>
-          <button type="button" data-quem="gestor" onclick="escolherQuemSou('gestor')" class="quem-sou-btn w-full text-left px-4 py-3.5 rounded-2xl border border-slate-200 bg-slate-50 text-slate-700 font-semibold flex items-center justify-between hover:bg-brand-iceLight transition">
-            <span><span class="block text-sm">Gestora / Gestor</span><span class="block text-[11px] font-normal text-slate-500">Precisa de aprovação</span></span>
-            <span>›</span>
-          </button>
         </div>
+        <button type="button" onclick="entrarComoGestora()" class="w-full py-2.5 rounded-2xl border-2 border-dashed border-amber-500 text-amber-800 text-xs font-bold">🧪 Entrar como gestora (teste)</button>
       </div>
+
 
       <!-- Tela 2: login -->
       <div id="passoLogin" class="hidden space-y-4">
@@ -527,6 +522,10 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
 
       document.querySelectorAll('.nav-pill').forEach(btn => {
         const aba = btn.dataset.nav;
+        if (aba === 'equipe') {
+          btn.classList.toggle('hidden', !ehGestao());
+          return;
+        }
         if (aba === 'senhas') {
           btn.textContent = geraSenha() ? 'Senhas (Seg)' : 'Painel de Senhas';
           btn.classList.toggle('hidden', !geraSenha() && !vePainelSenhas());
@@ -787,13 +786,22 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         } catch (err) {}
       }
 
-      dadosCadastraisUsuario.nome = nome;
+      const membro = quemSouSelecionado === 'medium' && equipe.find(m => m.email === email);
+      if (membro && membro.status !== 'recusado') {
+        usuarioAtualPortal.nome = membro.nome;
+        usuarioAtualPortal.cadastroCompleto = true;
+        usuarioAtualPortal.perfilEscolhido = membro.papel;
+        usuarioAtualPortal.rotulo = ROTULOS_QUEM_SOU[membro.papel];
+        usuarioAtualPortal.statusAprovacao = membro.status === 'aprovado' ? 'aprovado' : 'pendente_aprovacao';
+      }
+
+      dadosCadastraisUsuario.nome = usuarioAtualPortal.nome;
       dadosCadastraisUsuario.email = email;
       atualizarTopoPerfilUsuario();
       aplicarFiltroAbasVisaoInicial();
       fecharBoasVindasModal();
       navigateTo('inicio');
-      if (usuarioAtualPortal.perfilEscolhido === 'medium') abrirCadastro();
+      if (usuarioAtualPortal.perfilEscolhido === 'medium' && !usuarioAtualPortal.cadastroCompleto) abrirCadastro();
     }
     let currentTab = 'inicio';
     let isAdminMode = false;
@@ -1129,6 +1137,8 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
 
       if (tab === 'senhas' && !geraSenha() && !vePainelSenhas()) tab = 'inicio';
+
+      if (tab === 'equipe' && !ehGestao()) tab = 'inicio';
 
       currentTab = tab;
       document.querySelectorAll('.nav-pill').forEach(btn => {
@@ -1534,16 +1544,71 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
       // Protótipo: os dados ficam só na memória da página
       usuarioAtualPortal.cadastroCompleto = true;
+      equipe = equipe.filter(m => m.email !== usuarioAtualPortal.email);
+      equipe.push({ nome: dadosCadastro.nome_completo, email: usuarioAtualPortal.email, papel: 'medium', status: 'pendente' });
+      salvarEquipe();
       usuarioAtualPortal.nome = dadosCadastraisUsuario.nome = dadosCadastro.nome_completo;
       atualizarTopoPerfilUsuario();
       fecharCadastro();
       showToast('Solicitação enviada!');
     }
 
-    function simularAprovacao() {
-      usuarioAtualPortal.statusAprovacao = 'aprovado';
+    // Protótipo: equipe guardada só neste navegador, com dados inventados
+    let equipe = [{ nome: 'Médium Exemplo', email: 'exemplo@teste.com', papel: 'medium', status: 'aprovado' }];
+    try { equipe = JSON.parse(localStorage.getItem('abassa_equipe')) || equipe; } catch (e) {}
+
+    function salvarEquipe() {
+      try { localStorage.setItem('abassa_equipe', JSON.stringify(equipe)); } catch (e) {}
+    }
+
+    function ehGestao() {
+      return !!usuarioAtualPortal && usuarioAtualPortal.perfilEscolhido === 'gestor' && usuarioAtualPortal.statusAprovacao === 'aprovado';
+    }
+
+    function entrarComoGestora() {
+      usuarioAtualPortal = { nome: 'Gestora (teste)', email: 'gestora@teste.com', perfilEscolhido: 'gestor', rotulo: 'Gestora / Gestor', statusAprovacao: 'aprovado' };
+      dadosCadastraisUsuario = { nome: usuarioAtualPortal.nome, email: usuarioAtualPortal.email, telefone: '', fotoDataUrl: '' };
       atualizarTopoPerfilUsuario();
-      navigateTo('inicio');
+      fecharBoasVindasModal();
+      navigateTo('equipe');
+    }
+
+    function decidirPedido(i, aprovar) {
+      equipe[i].status = aprovar ? 'aprovado' : 'recusado';
+      salvarEquipe();
+      renderApp();
+      showToast(aprovar ? 'Pedido aprovado!' : 'Pedido recusado.');
+    }
+
+    function mudarPapel(i) {
+      equipe[i].papel = equipe[i].papel === 'lider' ? 'medium' : 'lider';
+      salvarEquipe();
+      renderApp();
+      showToast('Função atualizada!');
+    }
+
+    function renderEquipeView() {
+      const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+      const todos = equipe.map((m, i) => ({ ...m, i }));
+      const pendentes = todos.filter(m => m.status === 'pendente');
+      const membros = todos.filter(m => m.status === 'aprovado');
+      const cartao = (m, acoes) => `
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
+          <p class="font-bold text-slate-900">${esc(m.nome)}</p>
+          <p class="text-xs text-slate-500">${esc(m.email)} • ${m.papel === 'lider' ? 'Líder' : 'Médium da casa'}</p>
+          <div class="flex gap-2">${acoes}</div>
+        </div>`;
+      const botao = (acao, texto, cor) => `<button onclick="${acao}" class="flex-1 py-2.5 rounded-xl font-bold text-xs ${cor}">${texto}</button>`;
+      return `
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <h2 class="text-lg font-bold text-slate-900">Pedidos pendentes (${pendentes.length})</h2>
+          ${pendentes.map(m => cartao(m, botao(`decidirPedido(${m.i}, true)`, 'Aprovar', 'bg-emerald-600 text-white') + botao(`decidirPedido(${m.i}, false)`, 'Recusar', 'bg-rose-100 text-rose-800'))).join('') || '<p class="text-sm text-slate-500">Nenhum pedido no momento.</p>'}
+        </section>
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
+          <h2 class="text-lg font-bold text-slate-900">Médiuns da casa (${membros.length})</h2>
+          ${membros.map(m => cartao(m, botao(`mudarPapel(${m.i})`, m.papel === 'lider' ? 'Voltar para Médium' : 'Tornar Líder', 'bg-brand-navy text-white'))).join('')}
+        </section>
+      `;
     }
 
     function geraSenha() {
@@ -1587,7 +1652,6 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
           </div>` : `
           <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900 space-y-3">
             <p>Solicitação enviada para a gestora da casa e o gestor técnico. Enquanto isso, você tem o acesso da Assistência.</p>
-            <button onclick="simularAprovacao()" class="w-full py-3 rounded-2xl border-2 border-dashed border-amber-500 font-bold">🧪 Simular aprovação (teste)</button>
           </div>`;
         return aviso + renderPainelAssistencia();
       }
@@ -1595,6 +1659,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       const restantes = Math.max(0, LIMITE_SENHAS_SEGUNDA - senhasEmitidas.length);
       return `
         ${botaoLeitor}
+        ${ehGestao() ? `<button onclick="navigateTo('equipe')" class="w-full py-4 rounded-2xl bg-brand-navy text-white font-bold text-sm">👥 Equipe (${equipe.filter(m => m.status === 'pendente').length} pendentes)</button>` : ''}
         <section class="bg-brand-navy text-white rounded-3xl p-5 shadow-md space-y-3">
           <span class="inline-block px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-semibold">Associação Abassa de Ogunté - 7 Raios</span>
           <h2 class="text-xl font-bold leading-snug">Bem-vindo ao Portal Oficial da Nossa Casa</h2>
@@ -1923,6 +1988,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       if (!container) return;
       const views = {
         inicio: renderInicioView,
+        equipe: renderEquipeView,
         senhas: renderSenhasView,
         calendario: renderCalendarioView,
         pontos: renderPontosView,
