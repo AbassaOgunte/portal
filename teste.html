@@ -592,6 +592,11 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
     }
 
     function abrirModalContaPerfil(abaInicial = 'dados') {
+      if (abaInicial === 'dados' && usuarioAtualPortal && ['medium', 'lider'].includes(usuarioAtualPortal.perfilEscolhido)) {
+        fecharMenuPerfilTopo();
+        abrirEdicaoCadastro();
+        return;
+      }
       fecharMenuPerfilTopo();
       if (!usuarioAtualPortal) return;
 
@@ -1483,7 +1488,53 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       return c[4] === 'menor' ? ehMenor() : dadosCadastro[c[4]] === 'Sim';
     }
 
+    // Protótipo: fichas e histórico só na memória (somem ao atualizar a página)
+    const fichasCadastro = {};
+    const logAlteracoes = [];
+    const CAMPOS_SAUDE = ['tem_convenio_medico', 'convenio_nome', 'convenio_telefone', 'convenio_carteirinha', 'tem_deficiencia', 'deficiencia_qual', 'tem_doenca_grave', 'doenca_grave_qual', 'toma_medicamento', 'medicamento_qual', 'hospital_preferencia'];
+    let modoEdicao = false;
+
+    function abrirEdicaoCadastro() {
+      modoEdicao = true;
+      dadosCadastro = { nome_completo: usuarioAtualPortal.nome, ...fichasCadastro[usuarioAtualPortal.email] };
+      document.getElementById('cadastroModal').classList.remove('hidden');
+      renderCadastro();
+      document.getElementById('cadastroModal').scrollTop = 0;
+    }
+
+    function salvarEdicao() {
+      const campos = PASSOS_CADASTRO.flatMap(p => p[1]);
+      const falta = campos.find(c => c[0] === 'nome_completo' && !dadosCadastro[c[0]]);
+      if (falta) {
+        showToast('Preencha: ' + falta[1]);
+        return;
+      }
+      const email = usuarioAtualPortal.email;
+      const antes = { nome_completo: usuarioAtualPortal.nome, ...fichasCadastro[email] };
+      const vazio = c => c[2] === 'simnao' ? 'Não' : '';
+      const mudou = campos.filter(c => (antes[c[0]] || vazio(c)) !== (dadosCadastro[c[0]] || vazio(c)));
+      mudou.forEach(c => logAlteracoes.unshift({
+        quando: new Date().toLocaleString('pt-BR'),
+        quem: usuarioAtualPortal.nome,
+        campo: c[1] === 'Qual?' ? c[0].replace(/_/g, ' ') : c[1],
+        // Dados de saúde: registra que mudou, sem copiar o conteúdo
+        detalhe: CAMPOS_SAUDE.includes(c[0]) ? 'informação de saúde atualizada' : `${antes[c[0]] || '(vazio)'} → ${dadosCadastro[c[0]] || '(vazio)'}`
+      }));
+      fichasCadastro[email] = { ...dadosCadastro };
+      usuarioAtualPortal.nome = dadosCadastraisUsuario.nome = dadosCadastro.nome_completo;
+      const membro = equipe.find(m => m.email === email);
+      if (membro) {
+        membro.nome = dadosCadastro.nome_completo;
+        salvarEquipe();
+      }
+      atualizarTopoPerfilUsuario();
+      fecharCadastro();
+      showToast(mudou.length ? 'Alterações salvas!' : 'Nada foi alterado.');
+    }
+
     function abrirCadastro() {
+      modoEdicao = false;
+      passoCadastro = 0;
       dadosCadastro.nome_completo = dadosCadastro.nome_completo || (usuarioAtualPortal.nome === 'Participante' ? '' : usuarioAtualPortal.nome);
       document.getElementById('cadastroModal').classList.remove('hidden');
       renderCadastro();
@@ -1500,15 +1551,26 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
     }
 
     function renderCadastro() {
-      const [titulo, campos] = PASSOS_CADASTRO[passoCadastro];
+      const caixa = document.getElementById('cadastroConteudo');
+      const [titulo, campos] = modoEdicao ? ['', []] : PASSOS_CADASTRO[passoCadastro];
       const estilo = 'mt-1 w-full p-2.5 rounded-xl border border-slate-300 font-normal bg-white';
-      const html = campos.filter(campoVisivel).map(([id, rotulo, tipo, obrigatorio]) => {
+      const montar = lista => lista.filter(campoVisivel).map(([id, rotulo, tipo, obrigatorio]) => {
         const v = String(dadosCadastro[id] || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
         const entrada = tipo === 'simnao'
           ? `<select onchange="mudarCampo('${id}', this.value)" class="${estilo}"><option>Não</option><option ${v === 'Sim' ? 'selected' : ''}>Sim</option></select>`
           : `<input type="${tipo}" value="${v}" onchange="mudarCampo('${id}', this.value)" class="${estilo}" />`;
         return `<label class="block font-semibold text-slate-700">${rotulo}${obrigatorio ? ' *' : ''}${entrada}</label>`;
       }).join('');
+      if (modoEdicao) {
+        caixa.innerHTML = `
+          <h2 class="text-lg font-bold text-slate-900">Meu cadastro</h2>
+          <p class="text-xs text-slate-500">As alterações ficam registradas para a gestão.</p>
+          ${PASSOS_CADASTRO.filter(p => p[1].length).map(p => `<h3 class="pt-2 font-bold text-brand-navy">${p[0]}</h3>${montar(p[1])}`).join('')}
+          <button onclick="salvarEdicao()" class="w-full py-3 rounded-2xl bg-brand-navy text-white font-bold">Salvar alterações</button>
+          <button onclick="fecharCadastro()" class="w-full text-xs text-slate-500 underline">Cancelar</button>`;
+        return;
+      }
+      const html = montar(campos);
       const regimento = passoCadastro < 3 ? '' : `
         <details class="p-3 rounded-xl bg-brand-iceLight border border-slate-200">
           <summary class="font-bold text-brand-navy">Ler o Regimento Interno</summary>
@@ -1544,6 +1606,7 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
       }
       // Protótipo: os dados ficam só na memória da página
       usuarioAtualPortal.cadastroCompleto = true;
+      fichasCadastro[usuarioAtualPortal.email] = { ...dadosCadastro };
       equipe = equipe.filter(m => m.email !== usuarioAtualPortal.email);
       equipe.push({ nome: dadosCadastro.nome_completo, email: usuarioAtualPortal.email, papel: 'medium', status: 'pendente' });
       salvarEquipe();
@@ -1607,6 +1670,10 @@ let quemSouSelecionado = 'assistencia'; // 'assistencia' | 'visitante' | 'medium
         <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-3">
           <h2 class="text-lg font-bold text-slate-900">Médiuns da casa (${membros.length})</h2>
           ${membros.map(m => cartao(m, botao(`mudarPapel(${m.i})`, m.papel === 'lider' ? 'Voltar para Médium' : 'Tornar Líder', 'bg-brand-navy text-white'))).join('')}
+        </section>
+        <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-xs space-y-2">
+          <h2 class="text-lg font-bold text-slate-900">Histórico de alterações</h2>
+          ${logAlteracoes.map(l => `<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs"><p class="font-bold text-slate-900">${esc(l.campo)}</p><p>${esc(l.detalhe)}</p><p class="text-slate-500">${esc(l.quem)} • ${l.quando}</p></div>`).join('') || '<p class="text-sm text-slate-500">Nenhuma alteração ainda.</p>'}
         </section>
       `;
     }
